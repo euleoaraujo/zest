@@ -15,7 +15,9 @@ export const FloatingAddButton: React.FC<FloatingAddButtonProps> = ({ onPress })
       style={[
         styles.button,
         {
-          backgroundColor: colors.buttonBg,
+          backgroundColor: isDark ? '#26262A' : '#121214',
+          borderWidth: 1,
+          borderColor: isDark ? '#3E3E44' : '#2C2C2E',
           shadowColor: '#000000',
           shadowOpacity: isDark ? 0.4 : 0.2,
         },

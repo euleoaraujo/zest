@@ -84,14 +84,16 @@ export const AllExpensesModal: React.FC<AllExpensesModalProps> = ({
           </View>
 
           {/* Card Resumo do Total Acumulado */}
-          <View style={styles.totalCard}>
-            <View>
-              <Text style={styles.totalLabel}>TOTAL ACUMULADO</Text>
-              <Text style={styles.totalAmount}>{formatCurrency(total, currency)}</Text>
-            </View>
-            <View style={styles.countBadge}>
-              <Ionicons name="receipt-outline" size={14} color={isDark ? colors.primary : colors.textPrimary} />
-              <Text style={styles.countBadgeText}>{expenses.length} {expenses.length === 1 ? 'registro' : 'registros'}</Text>
+          <View style={styles.totalCardOuter}>
+            <View style={styles.totalCardInner}>
+              <View>
+                <Text style={styles.totalLabel}>Total acumulado</Text>
+                <Text style={styles.totalAmount}>{formatCurrency(total, currency)}</Text>
+              </View>
+              <View style={styles.countBadge}>
+                <Ionicons name="receipt-outline" size={14} color={colors.textSecondary} />
+                <Text style={styles.countBadgeText}>{expenses.length} {expenses.length === 1 ? 'registro' : 'registros'}</Text>
+              </View>
             </View>
           </View>
 
@@ -99,7 +101,7 @@ export const AllExpensesModal: React.FC<AllExpensesModalProps> = ({
           {expenses.length === 0 ? (
             <View style={styles.emptyContainer}>
               <View style={styles.emptyIconCircle}>
-                <Ionicons name="sparkles-outline" size={32} color={isDark ? colors.primary : colors.textPrimary} />
+                <Ionicons name="sparkles-outline" size={32} color={colors.textSecondary} />
               </View>
               <Text style={styles.emptyTitle}>Nenhum gasto registrado ainda</Text>
               <Text style={styles.emptySubtitle}>
@@ -113,45 +115,73 @@ export const AllExpensesModal: React.FC<AllExpensesModalProps> = ({
               showsVerticalScrollIndicator={false}
               contentContainerStyle={styles.listContent}
               renderItem={({ item }) => (
-                <View
-                  style={[
-                    styles.expenseItem,
-                    { borderLeftWidth: 3.5, borderLeftColor: item.category_color },
-                  ]}
-                >
+                <View style={styles.expenseItemOuter}>
                   <View
                     style={[
-                      styles.iconCircle,
-                      { backgroundColor: `${item.category_color}22` },
+                      styles.expenseItemInner,
+                      { borderLeftWidth: 3.5, borderLeftColor: item.category_color },
                     ]}
                   >
-                    <Ionicons
-                      name={item.category_icon as any}
-                      size={20}
-                      color={item.category_color}
-                    />
-                  </View>
-
-                  <View style={styles.infoCol}>
-                    <Text style={styles.categoryTitle}>{item.category_name}</Text>
-                    {item.description ? (
-                      <Text style={styles.descriptionText} numberOfLines={1}>
-                        {item.description}
-                      </Text>
-                    ) : null}
-                    <Text style={styles.dateText}>{formatExpenseDateTime(item.created_at)}</Text>
-                  </View>
-
-                  <View style={styles.actionCol}>
-                    <Text style={styles.amountText}>{formatCurrency(item.amount, currency)}</Text>
-                    <BouncingPressable
-                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                      scaleTo={0.88}
-                      onPress={() => confirmDelete(item)}
-                      style={styles.deleteButton}
+                    <View
+                      style={[
+                        styles.iconCircle,
+                        { backgroundColor: `${item.category_color}22` },
+                      ]}
                     >
-                      <Ionicons name="trash-outline" size={15} color={colors.textMuted} />
-                    </BouncingPressable>
+                      <Ionicons
+                        name={item.category_icon as any}
+                        size={20}
+                        color={item.category_color}
+                      />
+                    </View>
+
+                    <View style={styles.infoCol}>
+                      <Text style={styles.categoryTitle} numberOfLines={1}>
+                        {item.description ? item.description : item.category_name}
+                      </Text>
+                      {item.description ? (
+                        <View style={styles.tagBadgeRow}>
+                          <View
+                            style={[
+                              styles.categoryTagBadge,
+                              {
+                                backgroundColor: `${item.category_color}18`,
+                                borderColor: `${item.category_color}40`,
+                              },
+                            ]}
+                          >
+                            <Ionicons
+                              name={(item.category_icon || 'pricetag') as any}
+                              size={10}
+                              color={item.category_color}
+                              style={{ marginRight: 4 }}
+                            />
+                            <Text
+                              style={[
+                                styles.categoryTagText,
+                                { color: item.category_color },
+                              ]}
+                              numberOfLines={1}
+                            >
+                              {item.category_name}
+                            </Text>
+                          </View>
+                        </View>
+                      ) : null}
+                      <Text style={styles.dateText}>{formatExpenseDateTime(item.created_at)}</Text>
+                    </View>
+
+                    <View style={styles.actionCol}>
+                      <Text style={styles.amountText}>{formatCurrency(item.amount, currency)}</Text>
+                      <BouncingPressable
+                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                        scaleTo={0.88}
+                        onPress={() => confirmDelete(item)}
+                        style={styles.deleteButton}
+                      >
+                        <Ionicons name="trash-outline" size={15} color={colors.textMuted} />
+                      </BouncingPressable>
+                    </View>
                   </View>
                 </View>
               )}
@@ -179,7 +209,7 @@ const createStyles = (colors: ColorTheme, isDark: boolean) =>
       borderTopLeftRadius: 32,
       borderTopRightRadius: 32,
       paddingTop: 12,
-      paddingHorizontal: 20,
+      paddingHorizontal: 16,
       paddingBottom: 36,
       borderWidth: 1,
       borderColor: colors.border,
@@ -220,7 +250,15 @@ const createStyles = (colors: ColorTheme, isDark: boolean) =>
       justifyContent: 'center',
       alignItems: 'center',
     },
-    totalCard: {
+    totalCardOuter: {
+      borderRadius: 21,
+      borderWidth: 1,
+      borderColor: colors.doubleBorderOuter,
+      backgroundColor: colors.doubleBorderGap,
+      padding: 3,
+      marginBottom: 16,
+    },
+    totalCardInner: {
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
@@ -229,8 +267,7 @@ const createStyles = (colors: ColorTheme, isDark: boolean) =>
       paddingVertical: 14,
       paddingHorizontal: 18,
       borderWidth: 1,
-      borderColor: colors.bentoBorder,
-      marginBottom: 16,
+      borderColor: colors.doubleBorderInner,
     },
     totalLabel: {
       fontSize: 10,
@@ -265,7 +302,14 @@ const createStyles = (colors: ColorTheme, isDark: boolean) =>
       paddingBottom: 20,
       gap: 10,
     },
-    expenseItem: {
+    expenseItemOuter: {
+      borderRadius: 19,
+      borderWidth: 1,
+      borderColor: colors.doubleBorderOuter,
+      backgroundColor: colors.doubleBorderGap,
+      padding: 3,
+    },
+    expenseItemInner: {
       flexDirection: 'row',
       alignItems: 'center',
       backgroundColor: colors.bentoCard,
@@ -273,7 +317,7 @@ const createStyles = (colors: ColorTheme, isDark: boolean) =>
       paddingVertical: 12,
       paddingHorizontal: 14,
       borderWidth: 1,
-      borderColor: colors.bentoBorder,
+      borderColor: colors.doubleBorderInner,
       gap: 12,
     },
     iconCircle: {
@@ -291,6 +335,23 @@ const createStyles = (colors: ColorTheme, isDark: boolean) =>
       fontSize: 14,
       fontFamily: typography.bold,
       color: colors.cardTextPrimary,
+    },
+    tagBadgeRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginTop: 4,
+    },
+    categoryTagBadge: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: 7,
+      paddingVertical: 2,
+      borderRadius: 6,
+      borderWidth: 1,
+    },
+    categoryTagText: {
+      fontSize: 10,
+      fontFamily: typography.bold,
     },
     descriptionText: {
       fontSize: 12,

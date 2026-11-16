@@ -9,6 +9,8 @@ import {
   getActiveSession,
   saveSession,
   clearSession,
+  updateUserSalary,
+  deleteUserAccount,
 } from '../database/db';
 import {
   apiSignup,
@@ -17,7 +19,9 @@ import {
   apiSocialLogin,
   apiCheckSession,
   apiLogout,
+  apiDeleteAccount,
   apiUpdateProfile,
+  apiUpdateSalary,
 } from '../services/api';
 import { useExpenseStore } from './useExpenseStore';
 import { useSettingsStore } from './useSettingsStore';
@@ -31,9 +35,23 @@ interface AuthState {
   signup: (name: string, email: string, password: string) => Promise<{ success: boolean; message?: string }>;
   resetPassword: (email: string, newPassword: string) => Promise<{ success: boolean; message?: string }>;
   updateProfile: (name: string, email: string, newPassword?: string) => Promise<{ success: boolean; message?: string }>;
+  updateSalary: (profession: string, salary: number) => Promise<{ success: boolean; message?: string }>;
   logout: () => Promise<void>;
+  deleteAccount: () => Promise<{ success: boolean; message?: string }>;
   loginWithSocial: (provider: 'apple' | 'google') => Promise<void>;
 }
+
+const syncUserGoal = (user: User) => {
+  const goal = user.daily_goal ?? 0;
+  const todayStr = new Date().toISOString().split('T')[0];
+  const isTodayExpired = user.daily_goal_type === 'today' && user.daily_goal_date && user.daily_goal_date !== todayStr;
+  const effectiveGoal = isTodayExpired ? 0 : goal;
+  useSettingsStore.setState({
+    dailyGoal: effectiveGoal,
+    dailyGoalType: user.daily_goal_type || 'month',
+    dailyGoalDate: user.daily_goal_date || undefined,
+  });
+};
 
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
@@ -47,8 +65,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // 1. Tenta recuperar sessão no MySQL primeiro
       const remote = await apiCheckSession();
       if (remote.success && remote.authenticated && remote.user) {
+        try {
+          await saveSession(remote.user.id);
+        } catch {}
         set({ user: remote.user, isAuthenticated: true, isLoading: false });
-        useSettingsStore.setState({ dailyGoal: remote.user.daily_goal ?? 350 });
+        syncUserGoal(remote.user);
         await useExpenseStore.getState().loadInitialData(remote.user.id);
         return;
       }
@@ -57,16 +78,16 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const user = await getActiveSession();
       if (user) {
         set({ user, isAuthenticated: true, isLoading: false });
-        useSettingsStore.setState({ dailyGoal: user.daily_goal ?? 350 });
+        syncUserGoal(user);
         await useExpenseStore.getState().loadInitialData(user.id);
       } else {
         useExpenseStore.getState().clearExpenses();
-        useSettingsStore.setState({ dailyGoal: 350 });
+        useSettingsStore.setState({ dailyGoal: 0, dailyGoalType: 'month', dailyGoalDate: undefined });
         set({ user: null, isAuthenticated: false, isLoading: false });
       }
     } catch {
       useExpenseStore.getState().clearExpenses();
-      useSettingsStore.setState({ dailyGoal: 350 });
+      useSettingsStore.setState({ dailyGoal: 0, dailyGoalType: 'month', dailyGoalDate: undefined });
       set({ user: null, isAuthenticated: false, isLoading: false });
     }
   },
@@ -90,7 +111,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         } catch {}
 
         set({ user, isAuthenticated: true });
-        useSettingsStore.setState({ dailyGoal: user.daily_goal ?? 350 });
+        syncUserGoal(user);
         await useExpenseStore.getState().loadInitialData(user.id);
         return { success: true };
       }
@@ -118,7 +139,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       await saveSession(localUser.id);
       set({ user: localUser, isAuthenticated: true });
-      useSettingsStore.setState({ dailyGoal: localUser.daily_goal ?? 350 });
+      syncUserGoal(localUser);
       await useExpenseStore.getState().loadInitialData(localUser.id);
       return { success: true };
     } catch {
@@ -150,7 +171,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       } catch {}
 
       set({ user: newUser, isAuthenticated: true });
-      useSettingsStore.setState({ dailyGoal: newUser.daily_goal ?? 350 });
+      syncUserGoal(newUser);
       await useExpenseStore.getState().loadInitialData(newUser.id);
       return { success: true };
     } catch {
@@ -217,14 +238,58 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
+  updateSalary: async (profession: string, salary: number) => {
+    const currentUser = get().user;
+    if (!currentUser) {
+      return { success: false, message: 'Nenhum usuário conectado.' };
+    }
+
+    try {
+      try {
+        await apiUpdateSalary(currentUser.id, profession, salary);
+      } catch {}
+
+      try {
+        await updateUserSalary(currentUser.id, profession, salary);
+      } catch {}
+
+      const updatedUser: User = {
+        ...currentUser,
+        profession,
+        salary,
+      };
+      set({ user: updatedUser });
+      return { success: true };
+    } catch {
+      return { success: false, message: 'Erro ao salvar profissão e salário.' };
+    }
+  },
+
   logout: async () => {
     try {
       await apiLogout();
     } catch {}
     await clearSession();
     useExpenseStore.getState().clearExpenses();
-    useSettingsStore.setState({ dailyGoal: 350 });
+    useSettingsStore.setState({ dailyGoal: 0, dailyGoalType: 'month', dailyGoalDate: undefined });
     set({ user: null, isAuthenticated: false });
+  },
+
+  deleteAccount: async () => {
+    const currentUser = get().user;
+    if (currentUser?.id) {
+      try {
+        await apiDeleteAccount(currentUser.id);
+      } catch {}
+      try {
+        await deleteUserAccount(currentUser.id);
+      } catch {}
+    }
+    await clearSession();
+    useExpenseStore.getState().clearExpenses();
+    useSettingsStore.setState({ dailyGoal: 0, dailyGoalType: 'month', dailyGoalDate: undefined });
+    set({ user: null, isAuthenticated: false });
+    return { success: true };
   },
 
   loginWithSocial: async (provider: 'apple' | 'google') => {
@@ -232,7 +297,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const apiRes = await apiSocialLogin(provider);
       if (apiRes.success && apiRes.user) {
         set({ user: apiRes.user, isAuthenticated: true });
-        useSettingsStore.setState({ dailyGoal: apiRes.user.daily_goal ?? 350 });
+        syncUserGoal(apiRes.user);
         await useExpenseStore.getState().loadInitialData(apiRes.user.id);
         return;
       }
@@ -248,7 +313,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
     await saveSession(user.id);
     set({ user, isAuthenticated: true });
-    useSettingsStore.setState({ dailyGoal: user.daily_goal ?? 350 });
+    syncUserGoal(user);
     await useExpenseStore.getState().loadInitialData(user.id);
   },
 }));

@@ -35,9 +35,16 @@ export const THEME_OPTIONS: ThemeOption[] = [
 interface SettingsState {
   currency: SupportedCurrency;
   dailyGoal: number;
+  dailyGoalType: 'month' | 'today';
+  dailyGoalDate?: string;
   themeMode: ThemeMode;
   setCurrency: (currency: SupportedCurrency) => void;
-  setDailyGoal: (goal: number, userId?: number) => Promise<void>;
+  setDailyGoal: (
+    goal: number,
+    userId?: number,
+    goalType?: 'month' | 'today',
+    goalDate?: string
+  ) => Promise<void>;
   setThemeMode: (themeMode: ThemeMode) => void;
   getCurrencyLabel: () => string;
   getCurrencySymbol: () => string;
@@ -46,26 +53,46 @@ interface SettingsState {
 
 export const useSettingsStore = create<SettingsState>((set, get) => ({
   currency: 'BRL',
-  dailyGoal: 350,
+  dailyGoal: 0,
+  dailyGoalType: 'month',
+  dailyGoalDate: undefined,
   themeMode: 'dark',
 
   setCurrency: (currency: SupportedCurrency) => {
     set({ currency });
   },
 
-  setDailyGoal: async (dailyGoal: number, userId?: number) => {
+  setDailyGoal: async (
+    dailyGoal: number,
+    userId?: number,
+    goalType: 'month' | 'today' = 'month',
+    goalDate?: string
+  ) => {
     const safeGoal = Math.max(0, dailyGoal);
-    set({ dailyGoal: safeGoal });
+    const effectiveDate = goalDate || (goalType === 'today' ? new Date().toISOString().split('T')[0] : undefined);
+    set({
+      dailyGoal: safeGoal,
+      dailyGoalType: goalType,
+      dailyGoalDate: effectiveDate,
+    });
 
-    if (userId && userId > 0) {
+    let targetUserId = userId && userId > 0 ? userId : undefined;
+    if (!targetUserId) {
       try {
-        await updateUserDailyGoal(userId, safeGoal);
+        const { useAuthStore } = require('./useAuthStore');
+        targetUserId = useAuthStore.getState().user?.id;
+      } catch {}
+    }
+
+    if (targetUserId && targetUserId > 0) {
+      try {
+        await updateUserDailyGoal(targetUserId, safeGoal, goalType, effectiveDate);
       } catch (e) {
         console.warn('Erro ao salvar meta diária no SQLite:', e);
       }
 
       try {
-        await apiUpdateDailyGoal(userId, safeGoal);
+        await apiUpdateDailyGoal(targetUserId, safeGoal, goalType, effectiveDate);
       } catch (e) {
         console.warn('Erro ao salvar meta diária no MySQL:', e);
       }

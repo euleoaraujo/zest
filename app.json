@@ -2,6 +2,7 @@
   "expo": {
     "name": "Zest",
     "slug": "zest",
+    "scheme": "zest",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -12,7 +13,13 @@
       "backgroundColor": "#000000"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.estacio.zest",
+      "entitlements": {
+        "com.apple.security.application-groups": [
+          "group.com.estacio.zest"
+        ]
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -28,7 +35,18 @@
     },
     "plugins": [
       "expo-sqlite",
-      "expo-font"
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/SF-Pro-Display-Regular.otf",
+            "./assets/fonts/SF-Pro-Display-Medium.otf",
+            "./assets/fonts/SF-Pro-Display-Bold.otf"
+          ]
+        }
+      ],
+      "expo-status-bar",
+      "./plugins/withZestWidget"
     ]
   }
 }

@@ -35,6 +35,12 @@ export interface ColorTheme {
   dockActive: string;
   dockInactive: string;
   brandLime: string;
+  brandBlue: string;
+
+  // Double Border Design System Tokens (Efeito Borda Dupla Sofisticada)
+  doubleBorderOuter: string;
+  doubleBorderGap: string;
+  doubleBorderInner: string;
 }
 
 export const darkColors: ColorTheme = {
@@ -48,16 +54,16 @@ export const darkColors: ColorTheme = {
   cardTextSecondary: '#8E8E93',
   cardTextMuted: '#636366',
   border: '#242428',
-  primary: '#E2F163',
-  primaryDark: '#B4C438',
-  buttonBg: '#E2F163',
-  buttonText: '#000000',
+  primary: '#8E8E93',
+  primaryDark: '#636366',
+  buttonBg: '#26262A',
+  buttonText: '#FFFFFF',
   textPrimary: '#FFFFFF',
   textSecondary: '#8E8E93',
   textMuted: '#636366',
   danger: '#EF4444',
   dangerLight: 'rgba(239, 68, 68, 0.15)',
-  success: '#10B981',
+  success: '#8E8E93',
   white: '#FFFFFF',
   black: '#000000',
   backdrop: 'rgba(0, 0, 0, 0.75)',
@@ -72,7 +78,12 @@ export const darkColors: ColorTheme = {
   dockBorder: '#28282D',
   dockActive: '#FFFFFF',
   dockInactive: '#636366',
-  brandLime: '#E2F163',
+  brandLime: '#8E8E93',
+  brandBlue: '#1A66CC',
+
+  doubleBorderOuter: 'rgba(255, 255, 255, 0.08)',
+  doubleBorderGap: '#0A0A0D',
+  doubleBorderInner: 'rgba(255, 255, 255, 0.20)',
 };
 
 export const lightColors: ColorTheme = {
@@ -96,7 +107,7 @@ export const lightColors: ColorTheme = {
   textMuted: '#8E8E93',
   danger: '#EF4444',
   dangerLight: 'rgba(239, 68, 68, 0.12)',
-  success: '#10B981',
+  success: '#8E8E93',
   white: '#FFFFFF',
   black: '#000000',
   backdrop: 'rgba(0, 0, 0, 0.45)',
@@ -111,7 +122,12 @@ export const lightColors: ColorTheme = {
   dockBorder: '#E5E5EA',
   dockActive: '#121214',
   dockInactive: '#8E8E93',
-  brandLime: '#10B981',
+  brandLime: '#8E8E93',
+  brandBlue: '#1A66CC',
+
+  doubleBorderOuter: 'rgba(0, 0, 0, 0.06)',
+  doubleBorderGap: '#F2F2F7',
+  doubleBorderInner: 'rgba(0, 0, 0, 0.14)',
 };
 
 // Objeto de cores padrão para compatibilidade

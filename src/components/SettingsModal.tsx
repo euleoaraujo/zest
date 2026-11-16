@@ -10,6 +10,7 @@ import {
   TextInput,
   ActivityIndicator,
   KeyboardAvoidingView,
+  Keyboard,
   Platform,
   LayoutAnimation,
   UIManager,
@@ -26,6 +27,8 @@ import {
   CURRENCY_OPTIONS,
 } from '../store/useSettingsStore';
 import { formatCurrency } from '../utils/formatters';
+import { maskCurrency, unmaskCurrency, maskCapitalize } from '../utils/masks';
+import * as Haptics from 'expo-haptics';
 import { BouncingPressable } from './common/BouncingPressable';
 
 interface SettingsModalProps {
@@ -44,8 +47,28 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onClose,
 }) => {
   const { colors, isDark, themeMode, setThemeMode } = useTheme();
-  const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
-  const { user, logout, updateProfile } = useAuthStore();
+  const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
+
+  useEffect(() => {
+    const showSub = Keyboard.addListener(
+      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow',
+      () => setIsKeyboardOpen(true)
+    );
+    const hideSub = Keyboard.addListener(
+      Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide',
+      () => setIsKeyboardOpen(false)
+    );
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
+
+  const styles = useMemo(
+    () => createStyles(colors, isDark, isKeyboardOpen),
+    [colors, isDark, isKeyboardOpen]
+  );
+  const { user, logout, deleteAccount, updateProfile } = useAuthStore();
   const {
     currency,
     dailyGoal,
@@ -71,7 +94,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [goalInput, setGoalInput] = useState<string>('');
 
   // Estado e ref para o Popover Menu Nativo de Moedas do iPhone
-  const currencyButtonRef = useRef<View>(null);
+  const currencyButtonRef = useRef<any>(null);
   const [isCurrencyMenuVisible, setIsCurrencyMenuVisible] = useState<boolean>(false);
   const [menuPosition, setMenuPosition] = useState<{ top: number; right: number }>({ top: 320, right: 20 });
 
@@ -146,7 +169,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   // Abre o Popover Menu Nativo de Moedas do iPhone com animação suave
   const handleOpenCurrencyMenu = () => {
-    currencyButtonRef.current?.measureInWindow((x, y, width, height) => {
+    currencyButtonRef.current?.measureInWindow((x: number, y: number, width: number, height: number) => {
       if (y && height) {
         setMenuPosition({
           top: y + height + 6,
@@ -199,7 +222,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   // Abre input da Meta Diária com animação suave de spring
   const handleOpenGoalModal = () => {
     setIsCurrencyMenuVisible(false);
-    setGoalInput(dailyGoal > 0 ? dailyGoal.toString() : '350');
+    setGoalInput(dailyGoal > 0 ? maskCurrency(dailyGoal) : '');
     setIsGoalModalVisible(true);
     goalScaleAnim.setValue(0.9);
     goalFadeAnim.setValue(0);
@@ -237,12 +260,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   // Salva a nova Meta Diária
   const handleSaveGoal = async () => {
-    const clean = goalInput.replace(',', '.').replace(/[^0-9.]/g, '');
-    const parsed = parseFloat(clean);
-    if (isNaN(parsed) || parsed <= 0) {
+    const parsed = unmaskCurrency(goalInput);
+    if (parsed <= 0) {
       Alert.alert('Valor Inválido', 'Por favor, insira um valor válido maior que zero.');
       return;
     }
+    try {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } catch {}
     await setDailyGoal(parsed, user?.id);
     if (user) {
       useAuthStore.setState({ user: { ...user, daily_goal: parsed } });
@@ -262,6 +287,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           onPress: async () => {
             onClose();
             await logout();
+          },
+        },
+      ]
+    );
+  };
+
+  const handleDeleteAccount = () => {
+    Alert.alert(
+      'Excluir Conta',
+      'Esta ação é irreversível. Todos os seus dados, histórico de gastos e metas serão permanentemente apagados. Deseja realmente excluir sua conta?',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Excluir definitivamente',
+          style: 'destructive',
+          onPress: async () => {
+            onClose();
+            await deleteAccount();
           },
         },
       ]
@@ -420,180 +463,202 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   >
                     {/* Card de Perfil */}
                     <BouncingPressable
-                      style={styles.profileCard}
+                      style={styles.profileCardOuter}
                       scaleTo={0.97}
                       onPress={() => {
                         setIsCurrencyMenuVisible(false);
                         navigateToView('personal_data');
                       }}
                     >
-                      <View style={styles.avatarCircle}>
-                        <Text style={styles.avatarInitial}>{displayInitial}</Text>
-                      </View>
-
-                      <View style={styles.profileInfo}>
-                        <View style={styles.nameRow}>
-                          <Text style={styles.profileName} numberOfLines={1}>
-                            {displayName}
-                          </Text>
-                          <View style={styles.badgePro}>
-                            <Text style={styles.badgeProText}>CONECTADO</Text>
-                          </View>
+                      <View style={styles.profileCardInner}>
+                        <View style={styles.avatarCircle}>
+                          <Text style={styles.avatarInitial}>{displayInitial}</Text>
                         </View>
-                        <Text style={styles.profileEmail} numberOfLines={1}>
-                          {displayEmail}
-                        </Text>
-                      </View>
 
-                      <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+                        <View style={styles.profileInfo}>
+                          <View style={styles.nameRow}>
+                            <Text style={styles.profileName} numberOfLines={1}>
+                              {displayName}
+                            </Text>
+                            <View style={styles.badgePro}>
+                              <Text style={styles.badgeProText}>Conectado</Text>
+                            </View>
+                          </View>
+                          <Text style={styles.profileEmail} numberOfLines={1}>
+                            {displayEmail}
+                          </Text>
+                        </View>
+
+                        <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+                      </View>
                     </BouncingPressable>
 
                     {/* Seção 1: Conta e Perfil */}
-                    <Text style={styles.sectionTitle}>CONTA & PERFIL</Text>
-                    <View style={styles.settingsGroup}>
-                      <BouncingPressable
-                        style={styles.settingItem}
-                        scaleTo={0.98}
-                        onPress={() => {
-                          setIsCurrencyMenuVisible(false);
-                          navigateToView('personal_data');
-                        }}
-                      >
-                        <View style={styles.settingIconWrapper}>
-                          <Ionicons name="person-outline" size={18} color={colors.textPrimary} />
-                        </View>
-                        <Text style={styles.settingLabel}>Dados Pessoais</Text>
-                        <Ionicons name="chevron-forward" size={14} color={colors.textMuted} />
-                      </BouncingPressable>
-
-                      <View style={styles.itemDivider} />
-
-                      {/* Item: Moeda Padrão com Popover Menu Nativo do iPhone */}
-                      <BouncingPressable
-                        ref={currencyButtonRef as any}
-                        style={styles.settingItem}
-                        scaleTo={0.98}
-                        onPress={handleOpenCurrencyMenu}
-                      >
-                        <View style={styles.settingIconWrapper}>
-                          <Ionicons name="cash-outline" size={18} color={colors.textPrimary} />
-                        </View>
-                        <Text style={styles.settingLabel}>Moeda Padrão</Text>
-                        <View style={styles.valueRow}>
-                          <View style={styles.currencyBadgeActive}>
-                            <Text style={styles.currencyBadgeActiveText}>{getCurrencySymbol()}</Text>
+                    <Text style={styles.sectionTitle}>Conta e perfil</Text>
+                    <View style={styles.settingsGroupOuter}>
+                      <View style={styles.settingsGroupInner}>
+                        <BouncingPressable
+                          style={styles.settingItem}
+                          scaleTo={0.98}
+                          onPress={() => {
+                            setIsCurrencyMenuVisible(false);
+                            navigateToView('personal_data');
+                          }}
+                        >
+                          <View style={styles.settingIconWrapper}>
+                            <Ionicons name="person-outline" size={18} color={colors.textPrimary} />
                           </View>
-                          <Text style={styles.settingValueHighlight}>{getCurrencyLabel()}</Text>
-                          <Ionicons name="chevron-expand" size={14} color={colors.textSecondary} />
-                        </View>
-                      </BouncingPressable>
+                          <Text style={styles.settingLabel}>Dados Pessoais</Text>
+                          <Ionicons name="chevron-forward" size={14} color={colors.textMuted} />
+                        </BouncingPressable>
 
-                      <View style={styles.itemDivider} />
+                        <View style={styles.itemDivider} />
 
-                      {/* Item: Meta Diária de Gastos com Input ao clicar */}
-                      <BouncingPressable
-                        style={styles.settingItem}
-                        scaleTo={0.98}
-                        onPress={handleOpenGoalModal}
-                      >
-                        <View style={styles.settingIconWrapper}>
-                          <Ionicons name="flag-outline" size={18} color={isDark ? colors.primary : colors.textPrimary} />
-                        </View>
-                        <Text style={styles.settingLabel}>Meta Diária de Gastos</Text>
-                        <View style={styles.valueRow}>
-                          <Text style={styles.settingValue}>{formatCurrency(dailyGoal, currency)}</Text>
-                          <Ionicons name="pencil" size={13} color={isDark ? colors.primary : colors.textPrimary} style={{ marginLeft: 4 }} />
-                        </View>
-                      </BouncingPressable>
+                        {/* Item: Moeda Padrão com Popover Menu Nativo do iPhone */}
+                        <BouncingPressable
+                          ref={currencyButtonRef as any}
+                          style={styles.settingItem}
+                          scaleTo={0.98}
+                          onPress={handleOpenCurrencyMenu}
+                        >
+                          <View style={styles.settingIconWrapper}>
+                            <Ionicons name="cash-outline" size={18} color={colors.textPrimary} />
+                          </View>
+                          <Text style={styles.settingLabel}>Moeda Padrão</Text>
+                          <View style={styles.valueRow}>
+                            <View style={styles.currencyBadgeActive}>
+                              <Text style={styles.currencyBadgeActiveText}>{getCurrencySymbol()}</Text>
+                            </View>
+                            <Text style={styles.settingValueHighlight}>{getCurrencyLabel()}</Text>
+                            <Ionicons name="chevron-expand" size={14} color={colors.textSecondary} />
+                          </View>
+                        </BouncingPressable>
+
+                        <View style={styles.itemDivider} />
+
+                        {/* Item: Meta Diária de Gastos com Input ao clicar */}
+                        <BouncingPressable
+                          style={styles.settingItem}
+                          scaleTo={0.98}
+                          onPress={handleOpenGoalModal}
+                        >
+                          <View style={styles.settingIconWrapper}>
+                            <Ionicons name="flag-outline" size={18} color={colors.textPrimary} />
+                          </View>
+                          <Text style={styles.settingLabel}>Meta Diária de Gastos</Text>
+                          <View style={styles.valueRow}>
+                            <Text style={styles.settingValue}>
+                              {dailyGoal > 0 ? formatCurrency(dailyGoal, currency) : 'Não definida'}
+                            </Text>
+                            <Ionicons name="pencil" size={13} color={colors.textSecondary} style={{ marginLeft: 4 }} />
+                          </View>
+                        </BouncingPressable>
+                      </View>
                     </View>
 
                     {/* Seção 2: Preferências */}
-                    <Text style={styles.sectionTitle}>PREFERÊNCIAS</Text>
-                    <View style={styles.settingsGroup}>
-                      <BouncingPressable
-                        style={styles.settingItem}
-                        scaleTo={0.98}
-                        onPress={() => handleStubPress('Notificações')}
-                      >
-                        <View style={styles.settingIconWrapper}>
-                          <Ionicons name="notifications-outline" size={18} color={colors.textPrimary} />
-                        </View>
-                        <Text style={styles.settingLabel}>Lembretes Diários</Text>
-                        <Text style={styles.settingValue}>Ativados</Text>
-                      </BouncingPressable>
+                    <Text style={styles.sectionTitle}>Preferências</Text>
+                    <View style={styles.settingsGroupOuter}>
+                      <View style={styles.settingsGroupInner}>
+                        <BouncingPressable
+                          style={styles.settingItem}
+                          scaleTo={0.98}
+                          onPress={() => handleStubPress('Notificações')}
+                        >
+                          <View style={styles.settingIconWrapper}>
+                            <Ionicons name="notifications-outline" size={18} color={colors.textPrimary} />
+                          </View>
+                          <Text style={styles.settingLabel}>Lembretes Diários</Text>
+                          <Text style={styles.settingValue}>Ativados</Text>
+                        </BouncingPressable>
 
-                      <View style={styles.itemDivider} />
+                        <View style={styles.itemDivider} />
 
-                      {/* Item: Tema Visual -> Abre a tela de Aparência com seta para a direita */}
-                      <BouncingPressable
-                        style={styles.settingItem}
-                        scaleTo={0.98}
-                        onPress={() => {
-                          setIsCurrencyMenuVisible(false);
-                          navigateToView('appearance');
-                        }}
-                      >
-                        <View style={styles.settingIconWrapper}>
-                          <Ionicons
-                            name={
-                              themeMode === 'dark'
-                                ? 'moon-outline'
-                                : themeMode === 'light'
-                                ? 'sunny-outline'
-                                : 'phone-portrait-outline'
-                            }
-                            size={18}
-                            color={colors.textPrimary}
-                          />
-                        </View>
-                        <Text style={styles.settingLabel}>Tema Visual</Text>
-                        <View style={styles.valueRow}>
-                          <Text style={styles.settingValue}>
-                            {themeMode === 'system'
-                              ? `Automático (${isDark ? 'Escuro' : 'Claro'})`
-                              : themeMode === 'dark'
-                              ? 'Escuro'
-                              : 'Claro'}
-                          </Text>
-                          <Ionicons name="chevron-forward" size={15} color={colors.textMuted} />
-                        </View>
-                      </BouncingPressable>
+                        {/* Item: Tema Visual -> Abre a tela de Aparência com seta para a direita */}
+                        <BouncingPressable
+                          style={styles.settingItem}
+                          scaleTo={0.98}
+                          onPress={() => {
+                            setIsCurrencyMenuVisible(false);
+                            navigateToView('appearance');
+                          }}
+                        >
+                          <View style={styles.settingIconWrapper}>
+                            <Ionicons
+                              name={
+                                themeMode === 'dark'
+                                  ? 'moon-outline'
+                                  : themeMode === 'light'
+                                  ? 'sunny-outline'
+                                  : 'phone-portrait-outline'
+                              }
+                              size={18}
+                              color={colors.textPrimary}
+                            />
+                          </View>
+                          <Text style={styles.settingLabel}>Tema Visual</Text>
+                          <View style={styles.valueRow}>
+                            <Text style={styles.settingValue}>
+                              {themeMode === 'system'
+                                ? `Automático (${isDark ? 'Escuro' : 'Claro'})`
+                                : themeMode === 'dark'
+                                ? 'Escuro'
+                                : 'Claro'}
+                            </Text>
+                            <Ionicons name="chevron-forward" size={15} color={colors.textMuted} />
+                          </View>
+                        </BouncingPressable>
+                      </View>
                     </View>
 
                     {/* Seção 3: Dados & Sistema */}
-                    <Text style={styles.sectionTitle}>DADOS & SISTEMA</Text>
-                    <View style={styles.settingsGroup}>
-                      <BouncingPressable
-                        style={styles.settingItem}
-                        scaleTo={0.98}
-                        onPress={() => handleStubPress('Exportar')}
-                      >
-                        <View style={styles.settingIconWrapper}>
-                          <Ionicons name="download-outline" size={18} color={colors.textPrimary} />
-                        </View>
-                        <Text style={styles.settingLabel}>Exportar Extrato (CSV)</Text>
-                        <Ionicons name="chevron-forward" size={14} color={colors.textMuted} />
-                      </BouncingPressable>
+                    <Text style={styles.sectionTitle}>Dados e sistema</Text>
+                    <View style={styles.settingsGroupOuter}>
+                      <View style={styles.settingsGroupInner}>
+                        <BouncingPressable
+                          style={styles.settingItem}
+                          scaleTo={0.98}
+                          onPress={() => handleStubPress('Exportar')}
+                        >
+                          <View style={styles.settingIconWrapper}>
+                            <Ionicons name="download-outline" size={18} color={colors.textPrimary} />
+                          </View>
+                          <Text style={styles.settingLabel}>Exportar Extrato (CSV)</Text>
+                          <Ionicons name="chevron-forward" size={14} color={colors.textMuted} />
+                        </BouncingPressable>
 
-                      <View style={styles.itemDivider} />
+                        <View style={styles.itemDivider} />
 
-                      <View style={styles.settingItem}>
-                        <View style={styles.settingIconWrapper}>
-                          <Ionicons name="information-circle-outline" size={18} color={colors.textSecondary} />
+                        <View style={styles.settingItem}>
+                          <View style={styles.settingIconWrapper}>
+                            <Ionicons name="information-circle-outline" size={18} color={colors.textSecondary} />
+                          </View>
+                          <Text style={styles.settingLabel}>Versão</Text>
+                          <Text style={styles.settingValue}>1.0.0 (Expo SDK 57)</Text>
                         </View>
-                        <Text style={styles.settingLabel}>Versão</Text>
-                        <Text style={styles.settingValue}>1.0.0 (Expo SDK 57)</Text>
                       </View>
                     </View>
 
                     {/* Botão Sair da Conta (Logout) */}
                     <BouncingPressable
-                      style={styles.logoutButton}
+                      style={styles.logoutButtonOuter}
                       scaleTo={0.96}
                       onPress={handleLogout}
                     >
-                      <Ionicons name="log-out-outline" size={19} color={colors.danger} />
-                      <Text style={styles.logoutButtonText}>Sair da Conta</Text>
+                      <View style={styles.logoutButtonInner}>
+                        <Ionicons name="log-out-outline" size={19} color={colors.danger} />
+                        <Text style={styles.logoutButtonText}>Sair da Conta</Text>
+                      </View>
+                    </BouncingPressable>
+
+                    {/* Botão Excluir Conta */}
+                    <BouncingPressable
+                      style={styles.deleteAccountButton}
+                      scaleTo={0.96}
+                      onPress={handleDeleteAccount}
+                    >
+                      <Ionicons name="trash-outline" size={17} color="#EF4444" />
+                      <Text style={styles.deleteAccountButtonText}>Excluir Conta</Text>
                     </BouncingPressable>
                   </Animated.View>
                 )}
@@ -618,156 +683,186 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     </View>
 
                     {/* CARD SEPARADO DE DADOS PESSOAIS COM LÁPIS NO TOPO DIREITO */}
-                    <Text style={styles.sectionTitle}>INFORMAÇÕES DA CONTA</Text>
-                    <View style={styles.settingsGroup}>
-                      {/* Topo do Card com Título e Ícone do Lápis */}
-                      <View style={styles.cardHeaderBar}>
-                        <View style={styles.cardHeaderLeft}>
-                          <View style={styles.miniIconBadge}>
-                            <Ionicons name="person-circle-outline" size={18} color={colors.primary} />
+                    <Text style={styles.sectionTitle}>Informações da conta</Text>
+                    <View style={styles.settingsGroupOuter}>
+                      <View style={styles.settingsGroupInner}>
+                        {/* Topo do Card com Título e Ícone do Lápis */}
+                        <View style={styles.cardHeaderBar}>
+                          <View style={styles.cardHeaderLeft}>
+                            <View style={styles.miniIconBadge}>
+                              <Ionicons name="person-circle-outline" size={18} color={colors.textPrimary} />
+                            </View>
+                            <Text style={styles.cardHeaderTitle}>Dados Cadastrais</Text>
                           </View>
-                          <Text style={styles.cardHeaderTitle}>Dados Cadastrais</Text>
+
+                          {/* ÍCONE DE LÁPIS NO TOPO DIREITO */}
+                          <BouncingPressable
+                            style={[
+                              styles.pencilIconButton,
+                              isEditing && styles.pencilIconButtonActive,
+                            ]}
+                            scaleTo={0.9}
+                            onPress={() => {
+                              if (isEditing) {
+                                handleCancelEdit();
+                              } else {
+                                setIsEditing(true);
+                              }
+                            }}
+                            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                          >
+                            <Ionicons
+                              name={isEditing ? 'close' : 'pencil'}
+                              size={16}
+                              color={isEditing ? colors.danger : colors.textPrimary}
+                            />
+                          </BouncingPressable>
                         </View>
 
-                        {/* ÍCONE DE LÁPIS NO TOPO DIREITO */}
-                        <BouncingPressable
-                          style={[
-                            styles.pencilIconButton,
-                            isEditing && styles.pencilIconButtonActive,
-                          ]}
-                          scaleTo={0.9}
-                          onPress={() => {
-                            if (isEditing) {
-                              handleCancelEdit();
-                            } else {
-                              setIsEditing(true);
-                            }
-                          }}
-                          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                        >
-                          <Ionicons
-                            name={isEditing ? 'close' : 'pencil'}
-                            size={16}
-                            color={isEditing ? colors.danger : colors.primary}
-                          />
-                        </BouncingPressable>
-                      </View>
+                        <View style={styles.itemDividerFull} />
 
-                      <View style={styles.itemDividerFull} />
-
-                      {/* CAMPO 1: NOME */}
-                      <View style={styles.fieldContainer}>
-                        <Text style={styles.fieldLabel}>Nome Completo</Text>
-                        {isEditing ? (
-                          <View style={styles.editInputWrapper}>
-                            <Ionicons
-                              name="person-outline"
-                              size={18}
-                              color={colors.textSecondary}
-                              style={styles.editInputIcon}
-                            />
-                            <TextInput
-                              style={styles.editInput}
-                              value={editName}
-                              onChangeText={setEditName}
-                              placeholder="Seu nome completo"
-                              placeholderTextColor={colors.textMuted}
-                              autoCapitalize="words"
-                            />
-                          </View>
-                        ) : (
-                          <Text style={styles.fieldValueText}>{user?.name || 'Não informado'}</Text>
-                        )}
-                      </View>
-
-                      <View style={styles.itemDividerFull} />
-
-                      {/* CAMPO 2: E-MAIL */}
-                      <View style={styles.fieldContainer}>
-                        <Text style={styles.fieldLabel}>Endereço de E-mail</Text>
-                        {isEditing ? (
-                          <View style={styles.editInputWrapper}>
-                            <Ionicons
-                              name="mail-outline"
-                              size={18}
-                              color={colors.textSecondary}
-                              style={styles.editInputIcon}
-                            />
-                            <TextInput
-                              style={styles.editInput}
-                              value={editEmail}
-                              onChangeText={setEditEmail}
-                              placeholder="seu.email@exemplo.com"
-                              placeholderTextColor={colors.textMuted}
-                              autoCapitalize="none"
-                              keyboardType="email-address"
-                            />
-                          </View>
-                        ) : (
-                          <Text style={styles.fieldValueText}>{user?.email || 'Não informado'}</Text>
-                        )}
-                      </View>
-
-                      <View style={styles.itemDividerFull} />
-
-                      {/* CAMPO 3: SENHA */}
-                      <View style={styles.fieldContainer}>
-                        <Text style={styles.fieldLabel}>
-                          {isEditing ? 'Nova Senha (deixe vazio para manter)' : 'Senha de Acesso'}
-                        </Text>
-                        {isEditing ? (
-                          <>
-                            <View style={styles.editInputWrapper}>
-                              <Ionicons
-                                name="lock-closed-outline"
-                                size={18}
-                                color={colors.textSecondary}
-                                style={styles.editInputIcon}
-                              />
-                              <TextInput
-                                style={styles.editInput}
-                                value={editPassword}
-                                onChangeText={setEditPassword}
-                                placeholder="Digite uma nova senha"
-                                placeholderTextColor={colors.textMuted}
-                                secureTextEntry={!showPassword}
-                                autoCapitalize="none"
-                              />
-                              <TouchableOpacity
-                                onPress={() => setShowPassword(!showPassword)}
-                                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                              >
+                        {/* CAMPO 1: NOME */}
+                        <View style={styles.fieldContainer}>
+                          <Text style={styles.fieldLabel}>Nome Completo</Text>
+                          {isEditing ? (
+                            <View style={styles.editInputOuterRing}>
+                              <View style={styles.editInputInnerWrapper}>
                                 <Ionicons
-                                  name={showPassword ? 'eye-off-outline' : 'eye-outline'}
-                                  size={18}
-                                  color={colors.textMuted}
-                                />
-                              </TouchableOpacity>
-                            </View>
-
-                            {editPassword.length > 0 && (
-                              <View style={[styles.editInputWrapper, { marginTop: 10 }]}>
-                                <Ionicons
-                                  name="lock-closed-outline"
+                                  name="person-outline"
                                   size={18}
                                   color={colors.textSecondary}
                                   style={styles.editInputIcon}
                                 />
                                 <TextInput
                                   style={styles.editInput}
-                                  value={editConfirmPassword}
-                                  onChangeText={setEditConfirmPassword}
-                                  placeholder="Confirme a nova senha"
+                                  value={editName}
+                                  onChangeText={(text) => setEditName(maskCapitalize(text))}
+                                  placeholder="Seu nome completo"
                                   placeholderTextColor={colors.textMuted}
-                                  secureTextEntry={!showPassword}
-                                  autoCapitalize="none"
+                                  autoCapitalize="words"
                                 />
                               </View>
-                            )}
-                          </>
-                        ) : (
-                          <Text style={styles.fieldValueText}>••••••••••••</Text>
-                        )}
+                            </View>
+                          ) : (
+                            <Text style={styles.fieldValueText}>{user?.name || 'Não informado'}</Text>
+                          )}
+                        </View>
+
+                        <View style={styles.itemDividerFull} />
+
+                        {/* CAMPO 2: E-MAIL */}
+                        <View style={styles.fieldContainer}>
+                          <Text style={styles.fieldLabel}>Endereço de E-mail</Text>
+                          {isEditing ? (
+                            <View style={styles.editInputOuterRing}>
+                              <View style={styles.editInputInnerWrapper}>
+                                <Ionicons
+                                  name="mail-outline"
+                                  size={18}
+                                  color={colors.textSecondary}
+                                  style={styles.editInputIcon}
+                                />
+                                <TextInput
+                                  style={styles.editInput}
+                                  value={editEmail}
+                                  onChangeText={setEditEmail}
+                                  placeholder="seu.email@exemplo.com"
+                                  placeholderTextColor={colors.textMuted}
+                                  autoCapitalize="none"
+                                  keyboardType="email-address"
+                                />
+                              </View>
+                            </View>
+                          ) : (
+                            <Text style={styles.fieldValueText}>{user?.email || 'Não informado'}</Text>
+                          )}
+                        </View>
+
+                        <View style={styles.itemDividerFull} />
+
+                        {/* CAMPO 3: SENHA */}
+                        <View style={styles.fieldContainer}>
+                          <Text style={styles.fieldLabel}>
+                            {isEditing ? 'Nova Senha (deixe vazio para manter)' : 'Senha de Acesso'}
+                          </Text>
+                          {isEditing ? (
+                            <>
+                              <View style={styles.editInputOuterRing}>
+                                <View style={styles.editInputInnerWrapper}>
+                                  <Ionicons
+                                    name="lock-closed-outline"
+                                    size={18}
+                                    color={colors.textSecondary}
+                                    style={styles.editInputIcon}
+                                  />
+                                  <TextInput
+                                    style={styles.editInput}
+                                    value={editPassword}
+                                    onChangeText={setEditPassword}
+                                    placeholder="Digite uma nova senha"
+                                    placeholderTextColor={colors.textMuted}
+                                    secureTextEntry={!showPassword}
+                                    autoCapitalize="none"
+                                  />
+                                  <TouchableOpacity
+                                    onPress={() => setShowPassword(!showPassword)}
+                                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                                  >
+                                    <Ionicons
+                                      name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                                      size={18}
+                                      color={colors.textMuted}
+                                    />
+                                  </TouchableOpacity>
+                                </View>
+                              </View>
+
+                              {editPassword.length > 0 && (
+                                <View style={[styles.editInputOuterRing, { marginTop: 10 }]}>
+                                  <View style={styles.editInputInnerWrapper}>
+                                    <Ionicons
+                                      name="lock-closed-outline"
+                                      size={18}
+                                      color={colors.textSecondary}
+                                      style={styles.editInputIcon}
+                                    />
+                                    <TextInput
+                                      style={styles.editInput}
+                                      value={editConfirmPassword}
+                                      onChangeText={setEditConfirmPassword}
+                                      placeholder="Confirme a nova senha"
+                                      placeholderTextColor={colors.textMuted}
+                                      secureTextEntry={!showPassword}
+                                      autoCapitalize="none"
+                                    />
+                                  </View>
+                                </View>
+                              )}
+                            </>
+                          ) : (
+                            <Text style={styles.fieldValueText}>••••••••••••</Text>
+                          )}
+                        </View>
+
+                        {/* CAMPO 4: PROFISSÃO */}
+                        <View style={styles.itemDividerFull} />
+                        <View style={styles.fieldContainer}>
+                          <Text style={styles.fieldLabel}>Profissão</Text>
+                          <Text style={styles.fieldValueText}>
+                            {user?.profession || 'Não informada'}
+                          </Text>
+                        </View>
+
+                        {/* CAMPO 5: SALÁRIO MENSAL */}
+                        <View style={styles.itemDividerFull} />
+                        <View style={styles.fieldContainer}>
+                          <Text style={styles.fieldLabel}>Salário Mensal</Text>
+                          <Text style={styles.fieldValueText}>
+                            {user?.salary && user.salary > 0
+                              ? formatCurrency(user.salary, currency)
+                              : 'Não informado'}
+                          </Text>
+                        </View>
                       </View>
                     </View>
 
@@ -775,19 +870,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     {isEditing && (
                       <View style={styles.editActionsContainer}>
                         <BouncingPressable
-                          style={styles.saveButton}
+                          style={styles.saveButtonOuter}
                           scaleTo={0.96}
                           onPress={handleSaveProfile}
                           disabled={isSaving}
                         >
-                          {isSaving ? (
-                            <ActivityIndicator color={colors.buttonText} />
-                          ) : (
-                            <>
-                              <Ionicons name="checkmark" size={19} color={colors.buttonText} />
-                              <Text style={styles.saveButtonText}>Salvar Alterações</Text>
-                            </>
-                          )}
+                          <View style={styles.saveButtonInner}>
+                            {isSaving ? (
+                              <ActivityIndicator color={colors.buttonText} />
+                            ) : (
+                              <>
+                                <Ionicons name="checkmark" size={19} color={colors.buttonText} />
+                                <Text style={styles.saveButtonText}>Salvar Alterações</Text>
+                              </>
+                            )}
+                          </View>
                         </BouncingPressable>
 
                         <BouncingPressable
@@ -813,46 +910,48 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       transform: [{ translateX: viewSlideAnim }],
                     }}
                   >
-                    <View style={styles.appearanceCard}>
-                      {/* Opção 1: Automático */}
-                      <BouncingPressable
-                        style={styles.appearanceOptionRow}
-                        scaleTo={0.98}
-                        onPress={() => setThemeMode('system')}
-                      >
-                        <Text style={styles.appearanceOptionLabel}>Automático</Text>
-                        {themeMode === 'system' && (
-                          <Ionicons name="checkmark-circle" size={22} color="#007AFF" />
-                        )}
-                      </BouncingPressable>
+                    <View style={styles.appearanceCardOuter}>
+                      <View style={styles.appearanceCardInner}>
+                        {/* Opção 1: Automático */}
+                        <BouncingPressable
+                          style={styles.appearanceOptionRow}
+                          scaleTo={0.98}
+                          onPress={() => setThemeMode('system')}
+                        >
+                          <Text style={styles.appearanceOptionLabel}>Automático</Text>
+                          {themeMode === 'system' && (
+                            <Ionicons name="checkmark-circle" size={22} color="#007AFF" />
+                          )}
+                        </BouncingPressable>
 
-                      <View style={styles.appearanceDivider} />
+                        <View style={styles.appearanceDivider} />
 
-                      {/* Opção 2: Escuro */}
-                      <BouncingPressable
-                        style={styles.appearanceOptionRow}
-                        scaleTo={0.98}
-                        onPress={() => setThemeMode('dark')}
-                      >
-                        <Text style={styles.appearanceOptionLabel}>Escuro</Text>
-                        {themeMode === 'dark' && (
-                          <Ionicons name="checkmark-circle" size={22} color="#007AFF" />
-                        )}
-                      </BouncingPressable>
+                        {/* Opção 2: Escuro */}
+                        <BouncingPressable
+                          style={styles.appearanceOptionRow}
+                          scaleTo={0.98}
+                          onPress={() => setThemeMode('dark')}
+                        >
+                          <Text style={styles.appearanceOptionLabel}>Escuro</Text>
+                          {themeMode === 'dark' && (
+                            <Ionicons name="checkmark-circle" size={22} color="#007AFF" />
+                          )}
+                        </BouncingPressable>
 
-                      <View style={styles.appearanceDivider} />
+                        <View style={styles.appearanceDivider} />
 
-                      {/* Opção 3: Claro */}
-                      <BouncingPressable
-                        style={styles.appearanceOptionRow}
-                        scaleTo={0.98}
-                        onPress={() => setThemeMode('light')}
-                      >
-                        <Text style={styles.appearanceOptionLabel}>Claro</Text>
-                        {themeMode === 'light' && (
-                          <Ionicons name="checkmark-circle" size={22} color="#007AFF" />
-                        )}
-                      </BouncingPressable>
+                        {/* Opção 3: Claro */}
+                        <BouncingPressable
+                          style={styles.appearanceOptionRow}
+                          scaleTo={0.98}
+                          onPress={() => setThemeMode('light')}
+                        >
+                          <Text style={styles.appearanceOptionLabel}>Claro</Text>
+                          {themeMode === 'light' && (
+                            <Ionicons name="checkmark-circle" size={22} color="#007AFF" />
+                          )}
+                        </BouncingPressable>
+                      </View>
                     </View>
                   </Animated.View>
                 )}
@@ -874,86 +973,95 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               >
                 <Animated.View
                   style={[
-                    styles.goalCardContainer,
+                    styles.goalCardOuter,
                     { transform: [{ scale: goalScaleAnim }] },
                   ]}
                 >
-                  <View style={styles.goalModalHeader}>
-                    <View style={{ flex: 1, paddingRight: 10 }}>
-                      <Text style={styles.goalModalTitle}>Meta Diária de Gastos</Text>
-                      <Text style={styles.goalModalSubtitle}>
-                        Defina o valor limite que você deseja gastar por dia
-                      </Text>
-                    </View>
-                    <BouncingPressable
-                      style={styles.closeButtonSmall}
-                      scaleTo={0.9}
-                      onPress={handleCloseGoalModal}
-                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                    >
-                      <Ionicons name="close" size={18} color={colors.textSecondary} />
-                    </BouncingPressable>
-                  </View>
-
-                  {/* Input com Símbolo da Moeda Atual */}
-                  <View style={styles.goalInputRow}>
-                    <View style={styles.goalCurrencyBadge}>
-                      <Text style={styles.goalCurrencyBadgeText}>{getCurrencySymbol()}</Text>
-                    </View>
-                    <TextInput
-                      style={styles.goalTextInput}
-                      value={goalInput}
-                      onChangeText={setGoalInput}
-                      placeholder="0.00"
-                      placeholderTextColor={colors.textMuted}
-                      keyboardType="numeric"
-                      autoFocus={true}
-                      selectTextOnFocus={true}
-                    />
-                  </View>
-
-                  {/* Chips de Atalhos Rápidos */}
-                  <View style={styles.presetChipsRow}>
-                    {[100, 250, 350, 500].map((val) => (
-                      <BouncingPressable
-                        key={val}
-                        style={[
-                          styles.presetChip,
-                          goalInput === val.toString() && styles.presetChipActive,
-                        ]}
-                        scaleTo={0.93}
-                        onPress={() => setGoalInput(val.toString())}
-                      >
-                        <Text
-                          style={[
-                            styles.presetChipText,
-                            goalInput === val.toString() && styles.presetChipTextActive,
-                          ]}
-                        >
-                          {getCurrencySymbol()} {val}
+                  <View style={styles.goalCardInner}>
+                    <View style={styles.goalModalHeader}>
+                      <View style={{ flex: 1, paddingRight: 10 }}>
+                        <Text style={styles.goalModalTitle}>Meta Diária de Gastos</Text>
+                        <Text style={styles.goalModalSubtitle}>
+                          Defina o valor limite que você deseja gastar por dia
                         </Text>
+                      </View>
+                      <BouncingPressable
+                        style={styles.closeButtonSmall}
+                        scaleTo={0.9}
+                        onPress={handleCloseGoalModal}
+                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      >
+                        <Ionicons name="close" size={18} color={colors.textSecondary} />
                       </BouncingPressable>
-                    ))}
-                  </View>
+                    </View>
 
-                  {/* Botões de Ação */}
-                  <View style={styles.goalActionButtons}>
-                    <BouncingPressable
-                      style={styles.saveGoalButton}
-                      scaleTo={0.96}
-                      onPress={handleSaveGoal}
-                    >
-                      <Ionicons name="checkmark" size={18} color={colors.buttonText} />
-                      <Text style={styles.saveGoalButtonText}>Salvar Meta</Text>
-                    </BouncingPressable>
+                    {/* Input com Símbolo da Moeda Atual e Máscara Monetária */}
+                    <View style={styles.goalInputOuterRing}>
+                      <View style={styles.goalInputInnerRow}>
+                        <View style={styles.goalCurrencyBadge}>
+                          <Text style={styles.goalCurrencyBadgeText}>{getCurrencySymbol()}</Text>
+                        </View>
+                        <TextInput
+                          style={styles.goalTextInput}
+                          value={goalInput}
+                          onChangeText={(text) => setGoalInput(maskCurrency(text))}
+                          placeholder="0,00"
+                          placeholderTextColor={colors.textMuted}
+                          keyboardType="number-pad"
+                          autoFocus={true}
+                          selectTextOnFocus={true}
+                        />
+                      </View>
+                    </View>
 
-                    <BouncingPressable
-                      style={styles.cancelGoalButton}
-                      scaleTo={0.96}
-                      onPress={handleCloseGoalModal}
-                    >
-                      <Text style={styles.cancelGoalButtonText}>Cancelar</Text>
-                    </BouncingPressable>
+                    {/* Chips de Atalhos Rápidos */}
+                    <View style={styles.presetChipsRow}>
+                      {[50, 100, 150, 250].map((val) => {
+                        const isSelected = unmaskCurrency(goalInput) === val;
+                        return (
+                          <BouncingPressable
+                            key={val}
+                            style={[
+                              styles.presetChip,
+                              isSelected && styles.presetChipActive,
+                            ]}
+                            scaleTo={0.93}
+                            onPress={() => setGoalInput(maskCurrency(val))}
+                          >
+                            <Text
+                              style={[
+                                styles.presetChipText,
+                                isSelected && styles.presetChipTextActive,
+                              ]}
+                            >
+                              {getCurrencySymbol()} {val}
+                            </Text>
+                          </BouncingPressable>
+                        );
+                      })}
+                    </View>
+
+                    {/* Botões de Ação */}
+                    <View style={styles.goalActionButtons}>
+                      <BouncingPressable
+                        style={styles.saveGoalButtonOuter}
+                        scaleTo={0.96}
+                        onPress={handleSaveGoal}
+                      >
+                        <View style={styles.saveGoalButtonInner}>
+                          <Ionicons name="checkmark" size={18} color={colors.buttonText} />
+                          <Text style={styles.saveGoalButtonText}>Salvar Meta</Text>
+                        </View>
+                      </BouncingPressable>
+
+                      <BouncingPressable
+                        style={styles.cancelGoalButton}
+                        scaleTo={0.96}
+                        onPress={handleCloseGoalModal}
+                      >
+                        <Text style={styles.cancelGoalButtonText}>Cancelar</Text>
+                      </BouncingPressable>
+                    </View>
                   </View>
                 </Animated.View>
               </KeyboardAvoidingView>
@@ -1017,7 +1125,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   );
 };
 
-const createStyles = (colors: ColorTheme, isDark: boolean) =>
+const createStyles = (colors: ColorTheme, isDark: boolean, isKeyboardOpen: boolean = false) =>
   StyleSheet.create({
     overlay: {
       flex: 1,
@@ -1031,13 +1139,13 @@ const createStyles = (colors: ColorTheme, isDark: boolean) =>
       justifyContent: 'flex-end',
     },
     modalContent: {
-      maxHeight: '90%',
+      maxHeight: isKeyboardOpen ? '58%' : '90%',
       backgroundColor: colors.surface,
       borderTopLeftRadius: 32,
       borderTopRightRadius: 32,
       paddingTop: 12,
-      paddingHorizontal: 20,
-      paddingBottom: 36,
+      paddingHorizontal: 16,
+      paddingBottom: isKeyboardOpen ? 12 : 36,
       borderWidth: 1,
       borderColor: colors.border,
     },
@@ -1092,15 +1200,22 @@ const createStyles = (colors: ColorTheme, isDark: boolean) =>
       paddingBottom: 30,
       gap: 12,
     },
-    profileCard: {
+    profileCardOuter: {
+      borderRadius: 25,
+      borderWidth: 1,
+      borderColor: colors.doubleBorderOuter,
+      backgroundColor: colors.doubleBorderGap,
+      padding: 3,
+      marginBottom: 8,
+    },
+    profileCardInner: {
       flexDirection: 'row',
       alignItems: 'center',
       backgroundColor: colors.bentoCard,
       borderRadius: 22,
       padding: 16,
       borderWidth: 1,
-      borderColor: colors.bentoBorder,
-      marginBottom: 6,
+      borderColor: colors.doubleBorderInner,
       gap: 14,
     },
     avatarCircle: {
@@ -1111,12 +1226,12 @@ const createStyles = (colors: ColorTheme, isDark: boolean) =>
       justifyContent: 'center',
       alignItems: 'center',
       borderWidth: 1.5,
-      borderColor: isDark ? colors.primary : colors.bentoBorder,
+      borderColor: colors.border,
     },
     avatarInitial: {
       fontSize: 22,
       fontFamily: typography.bold,
-      color: isDark ? colors.primary : colors.textPrimary,
+      color: colors.textPrimary,
     },
     profileInfo: {
       flex: 1,
@@ -1133,15 +1248,17 @@ const createStyles = (colors: ColorTheme, isDark: boolean) =>
       color: colors.textPrimary,
     },
     badgePro: {
-      backgroundColor: isDark ? colors.primary : colors.buttonBg,
-      paddingHorizontal: 6,
+      backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
+      borderWidth: 0.5,
+      borderColor: colors.border,
+      paddingHorizontal: 8,
       paddingVertical: 2,
       borderRadius: 6,
     },
     badgeProText: {
-      fontSize: 9,
-      fontFamily: typography.bold,
-      color: isDark ? colors.black : colors.white,
+      fontSize: 10,
+      fontFamily: typography.medium,
+      color: colors.textSecondary,
     },
     profileEmail: {
       fontSize: 12,
@@ -1149,12 +1266,27 @@ const createStyles = (colors: ColorTheme, isDark: boolean) =>
       color: colors.textSecondary,
     },
     sectionTitle: {
-      fontSize: 11,
+      fontSize: 12,
       fontFamily: typography.bold,
-      color: colors.textMuted,
-      letterSpacing: 1.2,
-      marginLeft: 4,
-      marginTop: 6,
+      color: colors.textSecondary,
+      letterSpacing: 0.3,
+      marginLeft: 6,
+      marginTop: 22,
+      marginBottom: 8,
+    },
+    settingsGroupOuter: {
+      borderRadius: 23,
+      borderWidth: 1,
+      borderColor: colors.doubleBorderOuter,
+      backgroundColor: colors.doubleBorderGap,
+      padding: 3,
+    },
+    settingsGroupInner: {
+      backgroundColor: colors.bentoCard,
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: colors.doubleBorderInner,
+      overflow: 'hidden',
     },
     settingsGroup: {
       backgroundColor: colors.bentoCard,
@@ -1166,7 +1298,7 @@ const createStyles = (colors: ColorTheme, isDark: boolean) =>
     settingItem: {
       flexDirection: 'row',
       alignItems: 'center',
-      paddingVertical: 14,
+      paddingVertical: 15,
       paddingHorizontal: 16,
       gap: 12,
     },
@@ -1213,7 +1345,7 @@ const createStyles = (colors: ColorTheme, isDark: boolean) =>
     currencyBadgeActiveText: {
       fontSize: 11,
       fontFamily: typography.bold,
-      color: isDark ? colors.primary : colors.textPrimary,
+      color: colors.textPrimary,
     },
     popoverBackdrop: {
       flex: 1,
@@ -1260,22 +1392,59 @@ const createStyles = (colors: ColorTheme, isDark: boolean) =>
       height: 1,
       backgroundColor: colors.bentoBorder,
     },
+    logoutButtonOuter: {
+      borderRadius: 19,
+      borderWidth: 1,
+      borderColor: colors.doubleBorderOuter,
+      backgroundColor: colors.doubleBorderGap,
+      padding: 3,
+      marginTop: 26,
+      marginBottom: 10,
+    },
+    logoutButtonInner: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+      backgroundColor: 'rgba(239, 68, 68, 0.08)',
+      borderRadius: 16,
+      height: 50,
+      borderWidth: 1,
+      borderColor: 'rgba(239, 68, 68, 0.28)',
+    },
     logoutButton: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
       gap: 8,
-      backgroundColor: 'rgba(239, 68, 68, 0.1)',
+      backgroundColor: 'rgba(239, 68, 68, 0.08)',
       borderRadius: 16,
       height: 50,
       borderWidth: 1,
-      borderColor: 'rgba(239, 68, 68, 0.25)',
-      marginTop: 10,
+      borderColor: 'rgba(239, 68, 68, 0.2)',
+      marginTop: 26,
+      marginBottom: 10,
     },
     logoutButtonText: {
       fontSize: 15,
       fontFamily: typography.bold,
       color: colors.danger,
+    },
+    deleteAccountButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 7,
+      backgroundColor: 'transparent',
+      borderRadius: 16,
+      height: 42,
+      marginBottom: 20,
+    },
+    deleteAccountButtonText: {
+      fontSize: 14,
+      fontFamily: typography.medium,
+      color: '#EF4444',
+      opacity: 0.85,
     },
 
     // -------------------------------------------------------------
@@ -1307,6 +1476,21 @@ const createStyles = (colors: ColorTheme, isDark: boolean) =>
       fontSize: 18,
       fontFamily: typography.bold,
       color: colors.textPrimary,
+    },
+    appearanceCardOuter: {
+      borderRadius: 25,
+      borderWidth: 1,
+      borderColor: colors.doubleBorderOuter,
+      backgroundColor: colors.doubleBorderGap,
+      padding: 3,
+      marginTop: 8,
+    },
+    appearanceCardInner: {
+      backgroundColor: colors.card,
+      borderRadius: 22,
+      borderWidth: 1,
+      borderColor: colors.doubleBorderInner,
+      overflow: 'hidden',
     },
     appearanceCard: {
       backgroundColor: colors.card,
@@ -1351,13 +1535,13 @@ const createStyles = (colors: ColorTheme, isDark: boolean) =>
       justifyContent: 'center',
       alignItems: 'center',
       borderWidth: 2,
-      borderColor: isDark ? colors.primary : colors.bentoBorder,
+      borderColor: colors.border,
       marginBottom: 6,
     },
     avatarInitialLarge: {
       fontSize: 28,
       fontFamily: typography.bold,
-      color: isDark ? colors.primary : colors.textPrimary,
+      color: colors.textPrimary,
     },
     personalNameText: {
       fontSize: 18,
@@ -1385,7 +1569,7 @@ const createStyles = (colors: ColorTheme, isDark: boolean) =>
       width: 28,
       height: 28,
       borderRadius: 8,
-      backgroundColor: isDark ? 'rgba(56, 189, 248, 0.15)' : 'rgba(18, 18, 20, 0.08)',
+      backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(18, 18, 20, 0.08)',
       justifyContent: 'center',
       alignItems: 'center',
     },
@@ -1423,15 +1607,33 @@ const createStyles = (colors: ColorTheme, isDark: boolean) =>
       fontFamily: typography.bold,
       color: colors.textPrimary,
     },
+    editInputOuterRing: {
+      borderRadius: 19,
+      borderWidth: 1,
+      borderColor: colors.doubleBorderOuter,
+      backgroundColor: colors.doubleBorderGap,
+      padding: 3,
+      marginTop: 2,
+    },
+    editInputInnerWrapper: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: isDark ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.03)',
+      borderRadius: 16,
+      paddingHorizontal: 14,
+      height: 48,
+      borderWidth: 1,
+      borderColor: colors.doubleBorderInner,
+    },
     editInputWrapper: {
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: isDark ? colors.background : colors.surfaceHighlight,
-      borderRadius: 14,
-      paddingHorizontal: 12,
-      height: 48,
+      backgroundColor: isDark ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.03)',
+      borderRadius: 16,
+      paddingHorizontal: 14,
+      height: 50,
       borderWidth: 1,
-      borderColor: colors.border,
+      borderColor: isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(0, 0, 0, 0.12)',
       marginTop: 2,
     },
     editInputIcon: {
@@ -1453,7 +1655,7 @@ const createStyles = (colors: ColorTheme, isDark: boolean) =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 4,
-      backgroundColor: 'rgba(56, 189, 248, 0.12)',
+      backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(18, 18, 20, 0.08)',
       paddingHorizontal: 8,
       paddingVertical: 3,
       borderRadius: 8,
@@ -1461,14 +1663,34 @@ const createStyles = (colors: ColorTheme, isDark: boolean) =>
     secureBadgeText: {
       fontSize: 11,
       fontFamily: typography.bold,
-      color: isDark ? colors.primary : colors.textPrimary,
+      color: colors.textPrimary,
     },
     editActionsContainer: {
       gap: 10,
-      marginTop: 4,
+      marginTop: 10,
+    },
+    saveButtonOuter: {
+      borderRadius: 27,
+      borderWidth: 1,
+      borderColor: colors.doubleBorderOuter,
+      backgroundColor: colors.doubleBorderGap,
+      padding: 3,
+    },
+    saveButtonInner: {
+      backgroundColor: '#1A66CC',
+      borderWidth: 1,
+      borderColor: '#267BE0',
+      height: 48,
+      borderRadius: 24,
+      flexDirection: 'row',
+      justifyContent: 'center',
+      alignItems: 'center',
+      gap: 8,
     },
     saveButton: {
-      backgroundColor: colors.buttonBg,
+      backgroundColor: '#1A66CC',
+      borderWidth: 1,
+      borderColor: '#267BE0',
       height: 50,
       borderRadius: 25,
       flexDirection: 'row',
@@ -1479,7 +1701,7 @@ const createStyles = (colors: ColorTheme, isDark: boolean) =>
     saveButtonText: {
       fontSize: 15,
       fontFamily: typography.bold,
-      color: colors.buttonText,
+      color: '#FFFFFF',
     },
     cancelButton: {
       height: 44,
@@ -1529,6 +1751,21 @@ const createStyles = (colors: ColorTheme, isDark: boolean) =>
       width: '100%',
       maxWidth: 380,
     },
+    goalCardOuter: {
+      borderRadius: 29,
+      borderWidth: 1,
+      borderColor: colors.doubleBorderOuter,
+      backgroundColor: colors.doubleBorderGap,
+      padding: 3,
+    },
+    goalCardInner: {
+      backgroundColor: colors.surface,
+      borderRadius: 26,
+      padding: 22,
+      borderWidth: 1,
+      borderColor: colors.doubleBorderInner,
+      gap: 16,
+    },
     goalCardContainer: {
       backgroundColor: colors.surface,
       borderRadius: 26,
@@ -1562,14 +1799,31 @@ const createStyles = (colors: ColorTheme, isDark: boolean) =>
       justifyContent: 'center',
       alignItems: 'center',
     },
+    goalInputOuterRing: {
+      borderRadius: 19,
+      borderWidth: 1,
+      borderColor: colors.doubleBorderOuter,
+      backgroundColor: colors.doubleBorderGap,
+      padding: 3,
+    },
+    goalInputInnerRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: isDark ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.03)',
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: colors.doubleBorderInner,
+      paddingHorizontal: 14,
+      height: 54,
+    },
     goalInputRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: isDark ? colors.background : colors.surfaceHighlight,
+      backgroundColor: isDark ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.03)',
       borderRadius: 16,
       borderWidth: 1,
-      borderColor: colors.border,
-      paddingHorizontal: 12,
+      borderColor: isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(0, 0, 0, 0.12)',
+      paddingHorizontal: 14,
       height: 56,
     },
     goalCurrencyBadge: {
@@ -1582,7 +1836,7 @@ const createStyles = (colors: ColorTheme, isDark: boolean) =>
     goalCurrencyBadgeText: {
       fontSize: 15,
       fontFamily: typography.bold,
-      color: isDark ? colors.primary : colors.textPrimary,
+      color: colors.textPrimary,
     },
     goalTextInput: {
       flex: 1,
@@ -1606,8 +1860,8 @@ const createStyles = (colors: ColorTheme, isDark: boolean) =>
       alignItems: 'center',
     },
     presetChipActive: {
-      backgroundColor: isDark ? colors.primary : colors.buttonBg,
-      borderColor: isDark ? colors.primary : colors.buttonBg,
+      backgroundColor: isDark ? '#3A3A3E' : '#E5E5EA',
+      borderColor: isDark ? '#54545A' : '#D1D1D6',
     },
     presetChipText: {
       fontSize: 11,
@@ -1615,14 +1869,34 @@ const createStyles = (colors: ColorTheme, isDark: boolean) =>
       color: colors.textSecondary,
     },
     presetChipTextActive: {
-      color: isDark ? colors.black : colors.white,
+      color: colors.textPrimary,
     },
     goalActionButtons: {
       gap: 8,
       marginTop: 4,
     },
+    saveGoalButtonOuter: {
+      borderRadius: 27,
+      borderWidth: 1,
+      borderColor: colors.doubleBorderOuter,
+      backgroundColor: colors.doubleBorderGap,
+      padding: 3,
+    },
+    saveGoalButtonInner: {
+      backgroundColor: isDark ? '#26262A' : '#121214',
+      borderWidth: 1,
+      borderColor: colors.doubleBorderInner,
+      height: 46,
+      borderRadius: 24,
+      flexDirection: 'row',
+      justifyContent: 'center',
+      alignItems: 'center',
+      gap: 6,
+    },
     saveGoalButton: {
-      backgroundColor: colors.buttonBg,
+      backgroundColor: isDark ? '#26262A' : '#121214',
+      borderWidth: 1,
+      borderColor: isDark ? '#3E3E44' : '#2C2C2E',
       height: 48,
       borderRadius: 24,
       flexDirection: 'row',

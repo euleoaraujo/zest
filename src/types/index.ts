@@ -33,5 +33,9 @@ export interface User {
   name: string;
   email: string;
   daily_goal?: number;
+  profession?: string | null;
+  salary?: number | null;
+  daily_goal_type?: 'month' | 'today' | null;
+  daily_goal_date?: string | null;
   created_at: string;
 }

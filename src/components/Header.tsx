@@ -18,9 +18,10 @@ export const Header: React.FC<HeaderProps> = ({ total, onOpenAllExpenses }) => {
   const isSmallScreen = width < 375;
   const { dailyGoal, currency } = useSettingsStore();
 
-  const isOverGoal = total > dailyGoal;
-  const remaining = Math.max(0, dailyGoal - total);
-  const progressPercent = Math.min(100, Math.round((total / (dailyGoal || 1)) * 100));
+  const hasGoal = dailyGoal > 0;
+  const isOverGoal = hasGoal && total > dailyGoal;
+  const remaining = hasGoal ? Math.max(0, dailyGoal - total) : 0;
+  const progressPercent = hasGoal ? Math.min(100, Math.round((total / dailyGoal) * 100)) : 0;
 
   return (
     <View style={styles.container}>
@@ -37,7 +38,7 @@ export const Header: React.FC<HeaderProps> = ({ total, onOpenAllExpenses }) => {
 
       <View style={styles.card}>
         <View style={styles.cardTopRow}>
-          <Text style={styles.cardSubtitle}>GASTOS DE HOJE</Text>
+          <Text style={styles.cardSubtitle}>Gastos de hoje</Text>
           <TouchableOpacity
             style={styles.listIconButton}
             activeOpacity={0.7}
@@ -54,16 +55,24 @@ export const Header: React.FC<HeaderProps> = ({ total, onOpenAllExpenses }) => {
 
         <View style={styles.goalRow}>
           <View style={styles.goalLeft}>
-            <Text style={styles.goalLabel}>Meta de gastos</Text>
-            <Text style={[styles.goalStatus, isOverGoal ? styles.goalStatusOver : styles.goalStatusOk]}>
-              {isOverGoal
-                ? `+${formatCurrency(total - dailyGoal, currency)} acima`
-                : `restam ${formatCurrency(remaining, currency)}`}
+            <Text style={styles.goalLabel}>{hasGoal ? 'Restante da meta' : 'Meta de gastos'}</Text>
+            <Text style={[styles.goalStatus, !hasGoal ? styles.goalStatusOk : isOverGoal ? styles.goalStatusOver : styles.goalStatusOk]}>
+              {!hasGoal
+                ? 'Nenhuma meta definida'
+                : isOverGoal
+                ? `Excedeu meta de ${formatCurrency(dailyGoal, currency)}`
+                : `Meta: ${formatCurrency(dailyGoal, currency)}`}
             </Text>
           </View>
           <View style={styles.goalRight}>
-            <Text style={styles.goalValue}>{formatCurrency(dailyGoal, currency)}</Text>
-            <Text style={styles.goalPercentText}>{progressPercent}%</Text>
+            <Text style={[styles.goalValue, isOverGoal && styles.goalValueOver]}>
+              {!hasGoal
+                ? 'Sem meta'
+                : isOverGoal
+                ? `+${formatCurrency(total - dailyGoal, currency)} acima`
+                : formatCurrency(remaining, currency)}
+            </Text>
+            <Text style={styles.goalPercentText}>{hasGoal ? `${progressPercent}%` : '-'}</Text>
           </View>
         </View>
 
@@ -73,7 +82,7 @@ export const Header: React.FC<HeaderProps> = ({ total, onOpenAllExpenses }) => {
               styles.progressBar,
               {
                 width: `${progressPercent}%`,
-                backgroundColor: isOverGoal ? colors.danger : colors.primary,
+                backgroundColor: isOverGoal ? colors.danger : colors.textSecondary,
               },
             ]}
           />
@@ -201,6 +210,9 @@ const styles = StyleSheet.create({
     color: colors.cardTextPrimary,
     paddingRight: 2,
     textAlign: 'right',
+  },
+  goalValueOver: {
+    color: colors.danger,
   },
   goalPercentText: {
     fontSize: 10,

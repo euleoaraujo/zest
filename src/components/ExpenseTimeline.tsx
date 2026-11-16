@@ -52,7 +52,7 @@ export const ExpenseTimeline: React.FC<ExpenseTimelineProps> = ({
       {expenses.length === 0 ? (
         <View style={styles.emptyContainer}>
           <View style={styles.emptyIconCircle}>
-            <Ionicons name="sparkles-outline" size={32} color={isDark ? colors.primary : colors.textPrimary} />
+            <Ionicons name="sparkles-outline" size={32} color={colors.textSecondary} />
           </View>
           <Text style={styles.emptyTitle}>Sem gastos registrados hoje</Text>
           <Text style={styles.emptySubtitle}>
@@ -83,39 +83,65 @@ export const ExpenseTimeline: React.FC<ExpenseTimelineProps> = ({
                   {!isLast && <View style={styles.connectorLine} />}
                 </View>
 
-                <View
-                  style={[
-                    styles.contentCard,
-                    { borderLeftWidth: 3.5, borderLeftColor: expense.category_color },
-                  ]}
-                >
-                  <View style={styles.infoCol}>
-                    <Text style={styles.categoryTitle}>
-                      {expense.category_name}
-                    </Text>
-                    {expense.description ? (
-                      <Text style={styles.descriptionText} numberOfLines={1}>
-                        {expense.description}
+                <View style={styles.contentCardOuter}>
+                  <View
+                    style={[
+                      styles.contentCardInner,
+                      { borderLeftWidth: 3.5, borderLeftColor: expense.category_color },
+                    ]}
+                  >
+                    <View style={styles.infoCol}>
+                      <Text style={styles.categoryTitle} numberOfLines={1}>
+                        {expense.description ? expense.description : expense.category_name}
                       </Text>
-                    ) : null}
-                  </View>
+                      {expense.description ? (
+                        <View style={styles.tagBadgeRow}>
+                          <View
+                            style={[
+                              styles.categoryTagBadge,
+                              {
+                                backgroundColor: `${expense.category_color}18`,
+                                borderColor: `${expense.category_color}40`,
+                              },
+                            ]}
+                          >
+                            <Ionicons
+                              name={(expense.category_icon || 'pricetag') as any}
+                              size={10}
+                              color={expense.category_color}
+                              style={{ marginRight: 4 }}
+                            />
+                            <Text
+                              style={[
+                                styles.categoryTagText,
+                                { color: expense.category_color },
+                              ]}
+                              numberOfLines={1}
+                            >
+                              {expense.category_name}
+                            </Text>
+                          </View>
+                        </View>
+                      ) : null}
+                    </View>
 
-                  <View style={styles.actionCol}>
-                    <Text style={styles.amountText}>
-                      {formatCurrency(expense.amount, currency)}
-                    </Text>
-                    <BouncingPressable
-                      hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                      scaleTo={0.88}
-                      onPress={() => confirmDelete(expense)}
-                      style={styles.deleteButton}
-                    >
-                      <Ionicons
-                        name="trash-outline"
-                        size={15}
-                        color={colors.textMuted}
-                      />
-                    </BouncingPressable>
+                    <View style={styles.actionCol}>
+                      <Text style={styles.amountText}>
+                        {formatCurrency(expense.amount, currency)}
+                      </Text>
+                      <BouncingPressable
+                        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                        scaleTo={0.88}
+                        onPress={() => confirmDelete(expense)}
+                        style={styles.deleteButton}
+                      >
+                        <Ionicons
+                          name="trash-outline"
+                          size={15}
+                          color={colors.textMuted}
+                        />
+                      </BouncingPressable>
+                    </View>
                   </View>
                 </View>
               </View>
@@ -130,7 +156,7 @@ export const ExpenseTimeline: React.FC<ExpenseTimelineProps> = ({
 const createStyles = (colors: ColorTheme, isDark: boolean) =>
   StyleSheet.create({
     container: {
-      paddingHorizontal: 20,
+      paddingHorizontal: 14,
       paddingBottom: 90,
     },
     header: {
@@ -218,17 +244,25 @@ const createStyles = (colors: ColorTheme, isDark: boolean) =>
       backgroundColor: colors.border,
       marginTop: 4,
     },
-    contentCard: {
+    contentCardOuter: {
+      flex: 1,
+      borderRadius: 22,
+      borderWidth: 1,
+      borderColor: colors.doubleBorderOuter,
+      backgroundColor: colors.doubleBorderGap,
+      padding: 3,
+    },
+    contentCardInner: {
       flex: 1,
       backgroundColor: colors.bentoCard,
-      borderRadius: 20,
-      paddingVertical: 14,
-      paddingHorizontal: 16,
+      borderRadius: 19,
+      paddingVertical: 12,
+      paddingHorizontal: 14,
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
       borderWidth: 1,
-      borderColor: colors.bentoBorder,
+      borderColor: colors.doubleBorderInner,
     },
     infoCol: {
       flex: 1,
@@ -238,6 +272,23 @@ const createStyles = (colors: ColorTheme, isDark: boolean) =>
       fontSize: 15,
       fontFamily: typography.bold,
       color: colors.cardTextPrimary,
+    },
+    tagBadgeRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginTop: 4,
+    },
+    categoryTagBadge: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: 7,
+      paddingVertical: 2,
+      borderRadius: 6,
+      borderWidth: 1,
+    },
+    categoryTagText: {
+      fontSize: 10,
+      fontFamily: typography.bold,
     },
     descriptionText: {
       fontSize: 12,

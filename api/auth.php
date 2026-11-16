@@ -8,14 +8,48 @@ $action = $_GET['action'] ?? '';
 $rawInput = file_get_contents('php://input');
 $data = json_decode($rawInput, true) ?? $_POST;
 
-// Garante migração da coluna daily_goal na tabela users do MySQL
+// Garante migrações das colunas na tabela users do MySQL
 try {
     $colCheck = $pdo->query("SHOW COLUMNS FROM `users` LIKE 'daily_goal'");
     if ($colCheck && $colCheck->rowCount() === 0) {
-        $pdo->exec("ALTER TABLE `users` ADD COLUMN `daily_goal` DECIMAL(10,2) NOT NULL DEFAULT 350.00");
+        $pdo->exec("ALTER TABLE `users` ADD COLUMN `daily_goal` DECIMAL(10,2) NOT NULL DEFAULT 0.00");
+    }
+
+    $colCheck = $pdo->query("SHOW COLUMNS FROM `users` LIKE 'profession'");
+    if ($colCheck && $colCheck->rowCount() === 0) {
+        $pdo->exec("ALTER TABLE `users` ADD COLUMN `profession` VARCHAR(255) NULL");
+    }
+
+    $colCheck = $pdo->query("SHOW COLUMNS FROM `users` LIKE 'salary'");
+    if ($colCheck && $colCheck->rowCount() === 0) {
+        $pdo->exec("ALTER TABLE `users` ADD COLUMN `salary` DECIMAL(10,2) NULL");
+    }
+
+    $colCheck = $pdo->query("SHOW COLUMNS FROM `users` LIKE 'daily_goal_type'");
+    if ($colCheck && $colCheck->rowCount() === 0) {
+        $pdo->exec("ALTER TABLE `users` ADD COLUMN `daily_goal_type` VARCHAR(20) DEFAULT 'month'");
+    }
+
+    $colCheck = $pdo->query("SHOW COLUMNS FROM `users` LIKE 'daily_goal_date'");
+    if ($colCheck && $colCheck->rowCount() === 0) {
+        $pdo->exec("ALTER TABLE `users` ADD COLUMN `daily_goal_date` VARCHAR(30) NULL");
     }
 } catch (Exception $e) {
     // Silencioso se tabela não existir
+}
+
+function formatUserResponse($user) {
+    return [
+        "id" => (int)$user['id'],
+        "name" => $user['name'],
+        "email" => $user['email'],
+        "daily_goal" => isset($user['daily_goal']) ? (float)$user['daily_goal'] : 0.0,
+        "profession" => $user['profession'] ?? null,
+        "salary" => isset($user['salary']) && $user['salary'] !== null ? (float)$user['salary'] : null,
+        "daily_goal_type" => $user['daily_goal_type'] ?? 'month',
+        "daily_goal_date" => $user['daily_goal_date'] ?? null,
+        "created_at" => $user['created_at'],
+    ];
 }
 
 try {
@@ -38,8 +72,8 @@ try {
                 exit;
             }
 
-            // Insere novo usuário na tabela users do MySQL com meta diária padrão de 350.00
-            $stmt = $pdo->prepare("INSERT INTO users (name, email, password, daily_goal, created_at) VALUES (?, ?, ?, 350.00, NOW())");
+            // Insere novo usuário na tabela users do MySQL sem meta padrão (0.00)
+            $stmt = $pdo->prepare("INSERT INTO users (name, email, password, daily_goal, created_at) VALUES (?, ?, ?, 0.00, NOW())");
             $stmt->execute([$name, $email, $password]);
             $newUserId = (int)$pdo->lastInsertId();
 
@@ -48,20 +82,14 @@ try {
             $sessStmt->execute([$newUserId]);
 
             // Busca o usuário inserido
-            $userStmt = $pdo->prepare("SELECT id, name, email, daily_goal, created_at FROM users WHERE id = ?");
+            $userStmt = $pdo->prepare("SELECT id, name, email, daily_goal, profession, salary, daily_goal_type, daily_goal_date, created_at FROM users WHERE id = ?");
             $userStmt->execute([$newUserId]);
             $user = $userStmt->fetch();
 
             echo json_encode([
                 "success" => true,
                 "message" => "Conta criada com sucesso!",
-                "user" => [
-                    "id" => (int)$user['id'],
-                    "name" => $user['name'],
-                    "email" => $user['email'],
-                    "daily_goal" => isset($user['daily_goal']) ? (float)$user['daily_goal'] : 350.0,
-                    "created_at" => $user['created_at'],
-                ]
+                "user" => formatUserResponse($user)
             ]);
             break;
 
@@ -74,7 +102,7 @@ try {
                 exit;
             }
 
-            $stmt = $pdo->prepare("SELECT id, name, email, password, daily_goal, created_at FROM users WHERE email = ? LIMIT 1");
+            $stmt = $pdo->prepare("SELECT id, name, email, password, daily_goal, profession, salary, daily_goal_type, daily_goal_date, created_at FROM users WHERE email = ? LIMIT 1");
             $stmt->execute([$email]);
             $user = $stmt->fetch();
 
@@ -87,7 +115,7 @@ try {
                 exit;
             }
 
-            if ($user['password'] !== $password) {
+            if ((string)$user['password'] !== (string)$password) {
                 echo json_encode([
                     "success" => false,
                     "notFound" => false,
@@ -102,13 +130,7 @@ try {
 
             echo json_encode([
                 "success" => true,
-                "user" => [
-                    "id" => (int)$user['id'],
-                    "name" => $user['name'],
-                    "email" => $user['email'],
-                    "daily_goal" => isset($user['daily_goal']) ? (float)$user['daily_goal'] : 350.0,
-                    "created_at" => $user['created_at'],
-                ]
+                "user" => formatUserResponse($user)
             ]);
             break;
 
@@ -142,12 +164,12 @@ try {
             $name = $provider === 'apple' ? 'Usuário Apple' : 'Usuário Google';
             $dummyPassword = bin2hex(random_bytes(8));
 
-            $stmt = $pdo->prepare("SELECT id, name, email, daily_goal, created_at FROM users WHERE email = ? LIMIT 1");
+            $stmt = $pdo->prepare("SELECT id, name, email, daily_goal, profession, salary, daily_goal_type, daily_goal_date, created_at FROM users WHERE email = ? LIMIT 1");
             $stmt->execute([$email]);
             $user = $stmt->fetch();
 
             if (!$user) {
-                $ins = $pdo->prepare("INSERT INTO users (name, email, password, daily_goal, created_at) VALUES (?, ?, ?, 350.00, NOW())");
+                $ins = $pdo->prepare("INSERT INTO users (name, email, password, daily_goal, created_at) VALUES (?, ?, ?, 0.00, NOW())");
                 $ins->execute([$name, $email, $dummyPassword]);
                 $userId = (int)$pdo->lastInsertId();
 
@@ -155,7 +177,11 @@ try {
                     "id" => $userId,
                     "name" => $name,
                     "email" => $email,
-                    "daily_goal" => 350.0,
+                    "daily_goal" => 0.0,
+                    "profession" => null,
+                    "salary" => null,
+                    "daily_goal_type" => 'month',
+                    "daily_goal_date" => null,
                     "created_at" => date('Y-m-d H:i:s'),
                 ];
             }
@@ -166,19 +192,13 @@ try {
 
             echo json_encode([
                 "success" => true,
-                "user" => [
-                    "id" => (int)$user['id'],
-                    "name" => $user['name'],
-                    "email" => $user['email'],
-                    "daily_goal" => isset($user['daily_goal']) ? (float)$user['daily_goal'] : 350.0,
-                    "created_at" => $user['created_at'],
-                ]
+                "user" => formatUserResponse($user)
             ]);
             break;
 
         case 'check_session':
             $stmt = $pdo->prepare("
-                SELECT u.id, u.name, u.email, u.daily_goal, u.created_at 
+                SELECT u.id, u.name, u.email, u.daily_goal, u.profession, u.salary, u.daily_goal_type, u.daily_goal_date, u.created_at 
                 FROM session s 
                 JOIN users u ON s.user_id = u.id 
                 WHERE s.id = 1 
@@ -191,16 +211,13 @@ try {
                 echo json_encode([
                     "success" => true,
                     "authenticated" => true,
-                    "user" => [
-                        "id" => (int)$user['id'],
-                        "name" => $user['name'],
-                        "email" => $user['email'],
-                        "daily_goal" => isset($user['daily_goal']) ? (float)$user['daily_goal'] : 350.0,
-                        "created_at" => $user['created_at'],
-                    ]
+                    "user" => formatUserResponse($user)
                 ]);
             } else {
-                echo json_encode(["success" => true, "authenticated" => false, "user" => null]);
+                echo json_encode([
+                    "success" => true,
+                    "authenticated" => false
+                ]);
             }
             break;
 
@@ -208,14 +225,13 @@ try {
             $id = (int)($data['id'] ?? 0);
             $name = trim($data['name'] ?? '');
             $email = strtolower(trim($data['email'] ?? ''));
-            $newPassword = trim($data['password'] ?? '');
+            $newPassword = trim($data['newPassword'] ?? '');
 
             if ($id <= 0 || empty($name) || empty($email)) {
-                echo json_encode(["success" => false, "message" => "Dados inválidos para atualização."]);
+                echo json_encode(["success" => false, "message" => "Dados incompletos para atualizar perfil."]);
                 exit;
             }
 
-            // Verifica se e-mail já pertence a outro usuário
             $checkStmt = $pdo->prepare("SELECT id FROM users WHERE email = ? AND id != ? LIMIT 1");
             $checkStmt->execute([$email, $id]);
             if ($checkStmt->fetch()) {
@@ -231,39 +247,58 @@ try {
                 $stmt->execute([$name, $email, $id]);
             }
 
-            $fetchStmt = $pdo->prepare("SELECT id, name, email, daily_goal, created_at FROM users WHERE id = ?");
+            $fetchStmt = $pdo->prepare("SELECT id, name, email, daily_goal, profession, salary, daily_goal_type, daily_goal_date, created_at FROM users WHERE id = ?");
             $fetchStmt->execute([$id]);
             $updatedUser = $fetchStmt->fetch();
 
             echo json_encode([
                 "success" => true,
                 "message" => "Dados atualizados com sucesso!",
-                "user" => [
-                    "id" => (int)$updatedUser['id'],
-                    "name" => $updatedUser['name'],
-                    "email" => $updatedUser['email'],
-                    "daily_goal" => isset($updatedUser['daily_goal']) ? (float)$updatedUser['daily_goal'] : 350.0,
-                    "created_at" => $updatedUser['created_at'],
-                ]
+                "user" => formatUserResponse($updatedUser)
+            ]);
+            break;
+
+        case 'update_salary':
+            $userId = (int)($data['user_id'] ?? 0);
+            $profession = trim($data['profession'] ?? '');
+            $salary = (float)($data['salary'] ?? 0);
+
+            if ($userId <= 0) {
+                echo json_encode(["success" => false, "message" => "Usuário inválido."]);
+                exit;
+            }
+
+            $stmt = $pdo->prepare("UPDATE users SET profession = ?, salary = ? WHERE id = ?");
+            $stmt->execute([$profession, $salary, $userId]);
+
+            echo json_encode([
+                "success" => true,
+                "message" => "Profissão e salário salvos com sucesso.",
+                "profession" => $profession,
+                "salary" => $salary
             ]);
             break;
 
         case 'update_goal':
             $userId = (int)($data['user_id'] ?? 0);
             $dailyGoal = (float)($data['daily_goal'] ?? 0);
+            $dailyGoalType = trim($data['daily_goal_type'] ?? 'month');
+            $dailyGoalDate = !empty($data['daily_goal_date']) ? trim($data['daily_goal_date']) : null;
 
-            if ($userId <= 0 || $dailyGoal <= 0) {
-                echo json_encode(["success" => false, "message" => "Dados inválidos para meta diária."]);
+            if ($userId <= 0) {
+                echo json_encode(["success" => false, "message" => "Usuário inválido para meta diária."]);
                 exit;
             }
 
-            $stmt = $pdo->prepare("UPDATE users SET daily_goal = ? WHERE id = ?");
-            $stmt->execute([$dailyGoal, $userId]);
+            $stmt = $pdo->prepare("UPDATE users SET daily_goal = ?, daily_goal_type = ?, daily_goal_date = ? WHERE id = ?");
+            $stmt->execute([$dailyGoal, $dailyGoalType, $dailyGoalDate, $userId]);
 
             echo json_encode([
                 "success" => true,
                 "message" => "Meta diária atualizada com sucesso.",
-                "daily_goal" => $dailyGoal
+                "daily_goal" => $dailyGoal,
+                "daily_goal_type" => $dailyGoalType,
+                "daily_goal_date" => $dailyGoalDate,
             ]);
             break;
 
@@ -272,11 +307,48 @@ try {
             echo json_encode(["success" => true, "message" => "Sessão encerrada."]);
             break;
 
+        case 'delete_account':
+            $userId = (int)($data['user_id'] ?? 0);
+            if ($userId <= 0) {
+                try {
+                    $s = $pdo->query("SELECT user_id FROM session WHERE id = 1 LIMIT 1")->fetch();
+                    if ($s && !empty($s['user_id'])) {
+                        $userId = (int)$s['user_id'];
+                    }
+                } catch (Exception $e) {}
+            }
+
+            if ($userId <= 0) {
+                echo json_encode(["success" => false, "message" => "Usuário não identificado para exclusão."]);
+                exit;
+            }
+
+            // Exclui despesas do usuário
+            try {
+                $delExp = $pdo->prepare("DELETE FROM expenses WHERE user_id = ?");
+                $delExp->execute([$userId]);
+            } catch (Exception $e) {}
+
+            // Exclui usuário
+            $delUser = $pdo->prepare("DELETE FROM users WHERE id = ?");
+            $delUser->execute([$userId]);
+
+            // Limpa sessão ativa
+            try {
+                $pdo->exec("DELETE FROM session WHERE id = 1");
+            } catch (Exception $e) {}
+
+            echo json_encode(["success" => true, "message" => "Conta e todos os dados associados foram excluídos com sucesso."]);
+            break;
+
         default:
             echo json_encode(["success" => false, "message" => "Ação inválida: '$action'."]);
             break;
     }
 } catch (Exception $e) {
+    if (function_exists('logSqlError')) {
+        logSqlError("Exceção na action '$action': " . $e->getMessage());
+    }
     http_response_code(500);
     echo json_encode(["success" => false, "message" => "Erro no servidor: " . $e->getMessage()]);
 }

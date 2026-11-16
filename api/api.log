@@ -1,0 +1,599 @@
+--------------------------------------------------------------------------------
+✅ [2026-11-14 22:55:42] IP: 127.0.0.1 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (62.7ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":false}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-14 22:55:52] IP: 127.0.0.1 | POST /estacio-android/api/auth.php?action=login | Status: 200 (45.3ms)
+📥 INPUT:  {"email":"leo@gmail.com","password":"*** (tamanho: 19 caracteres)"}
+📤 OUTPUT: {"success":false,"notFound":true,"message":"Conta n\u00e3o encontrada com este e-mail."}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-14 22:55:52] IP: 127.0.0.1 | POST /estacio-android/api/auth.php?action=login | Status: 200 (36.8ms)
+📥 INPUT:  {"email":"leo@gmail.com","password":"*** (tamanho: 2 caracteres)"}
+📤 OUTPUT: {"success":false,"notFound":true,"message":"Conta n\u00e3o encontrada com este e-mail."}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-14 22:57:00] IP: 127.0.0.1 | POST /estacio-android/api/auth.php?action=signup | Status: 200 (69.2ms)
+📥 INPUT:  {"name":"Leandro","email":"leo@gmail.com","password":"*** (tamanho: 2 caracteres)"}
+📤 OUTPUT: {"success":true,"message":"Conta criada com sucesso!","user":{"id":19,"name":"Leandro","email":"leo@gmail.com","daily_goal":0,"profession":null,"salary":null,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-14 22:57:00"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-14 22:57:20] IP: 127.0.0.1 | POST /estacio-android/api/auth.php?action=login | Status: 200 (53.7ms)
+📥 INPUT:  {"email":"leo@gmail.com","password":"*** (tamanho: 3 caracteres)"}
+📤 OUTPUT: {"success":false,"notFound":false,"message":"Senha incorreta. Verifique e tente novamente."}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-14 22:57:20] IP: 127.0.0.1 | POST /estacio-android/api/auth.php?action=login | Status: 200 (40.6ms)
+📥 INPUT:  {"email":"leo@gmail.com","password":"*** (tamanho: 2 caracteres)"}
+📤 OUTPUT: {"success":true,"user":{"id":19,"name":"Leandro","email":"leo@gmail.com","daily_goal":0,"profession":null,"salary":null,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-14 22:57:00"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-14 23:21:37] IP: 127.0.0.1 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (104.8ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":true,"user":{"id":19,"name":"Leandro","email":"leo@gmail.com","daily_goal":0,"profession":null,"salary":null,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-14 22:57:00"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-14 23:21:43] IP: 127.0.0.1 | POST /estacio-android/api/auth.php?action=signup | Status: 200 (72.9ms)
+📥 INPUT:  {"name":"TestUser","email":"test_check@gmail.com","password":"*** (tamanho: 3 caracteres)"}
+📤 OUTPUT: {"success":true,"message":"Conta criada com sucesso!","user":{"id":20,"name":"TestUser","email":"test_check@gmail.com","daily_goal":0,"profession":null,"salary":null,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-14 23:21:43"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-14 23:21:49] IP: 127.0.0.1 | POST /estacio-android/api/auth.php?action=delete_account | Status: 200 (59.3ms)
+📥 INPUT:  {"user_id":20}
+📤 OUTPUT: {"success":true,"message":"Conta e todos os dados associados foram exclu\u00eddos com sucesso."}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-14 23:21:55] IP: 192.168.10.9 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (60.3ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":false}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-14 23:42:34] IP: 127.0.0.1 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (46.4ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":false}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-14 23:42:35] IP: 127.0.0.1 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (64.6ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":false}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-14 23:42:53] IP: 127.0.0.1 | POST /estacio-android/api/auth.php?action=login | Status: 200 (49.4ms)
+📥 INPUT:  {"email":"leo@gmail.com","password":"*** (tamanho: 2 caracteres)"}
+📤 OUTPUT: {"success":false,"notFound":false,"message":"Senha incorreta. Verifique e tente novamente."}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-14 23:43:25] IP: 127.0.0.1 | POST /estacio-android/api/auth.php?action=signup | Status: 200 (54.4ms)
+📥 INPUT:  {"name":"Leandro","email":"leo@gmail.com","password":"*** (tamanho: 4 caracteres)"}
+📤 OUTPUT: {"success":false,"message":"Este e-mail j\u00e1 est\u00e1 cadastrado."}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-14 23:43:39] IP: 127.0.0.1 | POST /estacio-android/api/auth.php?action=login | Status: 200 (69.2ms)
+📥 INPUT:  {"email":"leo@gmail.com","password":"*** (tamanho: 4 caracteres)"}
+📤 OUTPUT: {"success":true,"user":{"id":19,"name":"Leandro","email":"leo@gmail.com","daily_goal":0,"profession":null,"salary":null,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-14 22:57:00"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-14 23:43:40] IP: 127.0.0.1 | GET /estacio-android/api/expenses.php?action=list&user_id=19 | Status: 200 (15.9ms)
+📥 INPUT:  {"action":"list","user_id":"19"}
+📤 OUTPUT: {"success":true,"expenses":[]}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-14 23:45:44] IP: 127.0.0.1 | GET /estacio-android/api/expenses.php?action=list&user_id=19 | Status: 200 (21.4ms)
+📥 INPUT:  {"action":"list","user_id":"19"}
+📤 OUTPUT: {"success":true,"expenses":[]}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-14 23:45:52] IP: 127.0.0.1 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (64.1ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":true,"user":{"id":19,"name":"Leandro","email":"leo@gmail.com","daily_goal":0,"profession":null,"salary":null,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-14 22:57:00"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-14 23:45:52] IP: 127.0.0.1 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (63ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":true,"user":{"id":19,"name":"Leandro","email":"leo@gmail.com","daily_goal":0,"profession":null,"salary":null,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-14 22:57:00"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-14 23:45:53] IP: 127.0.0.1 | GET /estacio-android/api/expenses.php?action=list&user_id=19 | Status: 200 (45.2ms)
+📥 INPUT:  {"action":"list","user_id":"19"}
+📤 OUTPUT: {"success":true,"expenses":[]}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-14 23:46:04] IP: 127.0.0.1 | POST /estacio-android/api/auth.php?action=delete_account | Status: 200 (73ms)
+📥 INPUT:  {"user_id":19}
+📤 OUTPUT: {"success":true,"message":"Conta e todos os dados associados foram exclu\u00eddos com sucesso."}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-14 23:46:54] IP: 127.0.0.1 | POST /estacio-android/api/auth.php?action=signup | Status: 200 (78.5ms)
+📥 INPUT:  {"name":"Lari","email":"lari@gmail.com","password":"*** (tamanho: 8 caracteres)"}
+📤 OUTPUT: {"success":true,"message":"Conta criada com sucesso!","user":{"id":21,"name":"Lari","email":"lari@gmail.com","daily_goal":0,"profession":null,"salary":null,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-14 23:46:54"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-14 23:46:55] IP: 127.0.0.1 | GET /estacio-android/api/expenses.php?action=list&user_id=21 | Status: 200 (33.1ms)
+📥 INPUT:  {"action":"list","user_id":"21"}
+📤 OUTPUT: {"success":true,"expenses":[]}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-14 23:47:12] IP: 127.0.0.1 | POST /estacio-android/api/auth.php?action=update_salary | Status: 200 (62.6ms)
+📥 INPUT:  {"user_id":21,"profession":"Engenheira Agrônoma","salary":100000}
+📤 OUTPUT: {"success":true,"message":"Profiss\u00e3o e sal\u00e1rio salvos com sucesso.","profession":"Engenheira Agr\u00f4noma","salary":100000}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-14 23:47:16] IP: 127.0.0.1 | POST /estacio-android/api/auth.php?action=update_goal | Status: 200 (71.2ms)
+📥 INPUT:  {"user_id":21,"daily_goal":1333,"daily_goal_type":"month"}
+📤 OUTPUT: {"success":true,"message":"Meta di\u00e1ria atualizada com sucesso.","daily_goal":1333,"daily_goal_type":"month","daily_goal_date":null}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-14 23:48:15] IP: 127.0.0.1 | POST /estacio-android/api/expenses.php?action=add | Status: 200 (48.9ms)
+📥 INPUT:  {"amount":15,"category_id":1,"user_id":21}
+📤 OUTPUT: {"success":true,"expense":{"id":32,"user_id":21,"amount":15,"category_id":1,"description":"","created_at":"2026-11-14 23:48:15","category":{"id":1,"name":"Caf\u251c\u00ae","icon":"cafe","color":"#D97706","is_shortcut":1}}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 00:32:47] IP: 192.168.10.3 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (49.8ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":true,"user":{"id":21,"name":"Lari","email":"lari@gmail.com","daily_goal":1333,"profession":"Engenheira Agr\u00f4noma","salary":100000,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-14 23:46:54"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 00:32:47] IP: 127.0.0.1 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (49.5ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":true,"user":{"id":21,"name":"Lari","email":"lari@gmail.com","daily_goal":1333,"profession":"Engenheira Agr\u00f4noma","salary":100000,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-14 23:46:54"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 00:32:47] IP: 192.168.10.3 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (57.9ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":true,"user":{"id":21,"name":"Lari","email":"lari@gmail.com","daily_goal":1333,"profession":"Engenheira Agr\u00f4noma","salary":100000,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-14 23:46:54"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 00:32:47] IP: 127.0.0.1 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (58.5ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":true,"user":{"id":21,"name":"Lari","email":"lari@gmail.com","daily_goal":1333,"profession":"Engenheira Agr\u00f4noma","salary":100000,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-14 23:46:54"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 00:32:48] IP: 192.168.10.3 | GET /estacio-android/api/expenses.php?action=list&user_id=21 | Status: 200 (40.7ms)
+📥 INPUT:  {"action":"list","user_id":"21"}
+📤 OUTPUT: {"success":true,"expenses":[{"id":32,"user_id":21,"amount":15,"category_id":1,"description":"","created_at":"2026-11-14 23:48:15","category":{"id":1,"name":"Caf\u251c\u00ae","icon":"cafe","color":"#D97706","is_shortcut":1}}]}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 00:40:16] IP: 192.168.10.3 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (47ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":true,"user":{"id":21,"name":"Lari","email":"lari@gmail.com","daily_goal":1333,"profession":"Engenheira Agr\u00f4noma","salary":100000,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-14 23:46:54"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 00:40:16] IP: 127.0.0.1 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (61.3ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":true,"user":{"id":21,"name":"Lari","email":"lari@gmail.com","daily_goal":1333,"profession":"Engenheira Agr\u00f4noma","salary":100000,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-14 23:46:54"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 00:40:16] IP: 192.168.10.3 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (41.2ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":true,"user":{"id":21,"name":"Lari","email":"lari@gmail.com","daily_goal":1333,"profession":"Engenheira Agr\u00f4noma","salary":100000,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-14 23:46:54"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 00:40:16] IP: 127.0.0.1 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (46.7ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":true,"user":{"id":21,"name":"Lari","email":"lari@gmail.com","daily_goal":1333,"profession":"Engenheira Agr\u00f4noma","salary":100000,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-14 23:46:54"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 00:40:16] IP: 192.168.10.3 | GET /estacio-android/api/expenses.php?action=list&user_id=21 | Status: 200 (38.2ms)
+📥 INPUT:  {"action":"list","user_id":"21"}
+📤 OUTPUT: {"success":true,"expenses":[{"id":32,"user_id":21,"amount":15,"category_id":1,"description":"","created_at":"2026-11-14 23:48:15","category":{"id":1,"name":"Caf\u251c\u00ae","icon":"cafe","color":"#D97706","is_shortcut":1}}]}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 00:45:45] IP: 127.0.0.1 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (111.3ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":true,"user":{"id":21,"name":"Lari","email":"lari@gmail.com","daily_goal":1333,"profession":"Engenheira Agr\u00f4noma","salary":100000,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-14 23:46:54"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 00:45:45] IP: 192.168.10.3 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (126.5ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":true,"user":{"id":21,"name":"Lari","email":"lari@gmail.com","daily_goal":1333,"profession":"Engenheira Agr\u00f4noma","salary":100000,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-14 23:46:54"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 00:45:45] IP: 127.0.0.1 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (96.4ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":true,"user":{"id":21,"name":"Lari","email":"lari@gmail.com","daily_goal":1333,"profession":"Engenheira Agr\u00f4noma","salary":100000,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-14 23:46:54"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 00:45:45] IP: 127.0.0.1 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (76.4ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":true,"user":{"id":21,"name":"Lari","email":"lari@gmail.com","daily_goal":1333,"profession":"Engenheira Agr\u00f4noma","salary":100000,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-14 23:46:54"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 00:45:45] IP: 127.0.0.1 | GET /estacio-android/api/expenses.php?action=list&user_id=21 | Status: 200 (41.5ms)
+📥 INPUT:  {"action":"list","user_id":"21"}
+📤 OUTPUT: {"success":true,"expenses":[{"id":32,"user_id":21,"amount":15,"category_id":1,"description":"","created_at":"2026-11-14 23:48:15","category":{"id":1,"name":"Caf\u251c\u00ae","icon":"cafe","color":"#D97706","is_shortcut":1}}]}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 00:46:13] IP: 127.0.0.1 | POST /estacio-android/api/auth.php?action=logout | Status: 200 (83.4ms)
+📥 INPUT:  {"action":"logout"}
+📤 OUTPUT: {"success":true,"message":"Sess\u00e3o encerrada."}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 00:46:31] IP: 127.0.0.1 | POST /estacio-android/api/auth.php?action=login | Status: 200 (97.8ms)
+📥 INPUT:  {"email":"leo@gmail.com","password":"*** (tamanho: 4 caracteres)"}
+📤 OUTPUT: {"success":false,"notFound":true,"message":"Conta n\u00e3o encontrada com este e-mail."}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 00:46:36] IP: 127.0.0.1 | POST /estacio-android/api/auth.php?action=login | Status: 200 (148ms)
+📥 INPUT:  {"email":"leo@gmail.com","password":"*** (tamanho: 4 caracteres)"}
+📤 OUTPUT: {"success":false,"notFound":true,"message":"Conta n\u00e3o encontrada com este e-mail."}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 00:46:45] IP: 127.0.0.1 | POST /estacio-android/api/auth.php?action=login | Status: 200 (95.5ms)
+📥 INPUT:  {"email":"leo10@gmail.com","password":"*** (tamanho: 4 caracteres)"}
+📤 OUTPUT: {"success":false,"notFound":true,"message":"Conta n\u00e3o encontrada com este e-mail."}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 00:47:10] IP: 127.0.0.1 | POST /estacio-android/api/auth.php?action=signup | Status: 200 (148.2ms)
+📥 INPUT:  {"name":"Landro Araujo","email":"leo10@gmail.com","password":"*** (tamanho: 3 caracteres)"}
+📤 OUTPUT: {"success":true,"message":"Conta criada com sucesso!","user":{"id":22,"name":"Landro Araujo","email":"leo10@gmail.com","daily_goal":0,"profession":null,"salary":null,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-15 00:47:10"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 00:47:11] IP: 127.0.0.1 | GET /estacio-android/api/expenses.php?action=list&user_id=22 | Status: 200 (40.8ms)
+📥 INPUT:  {"action":"list","user_id":"22"}
+📤 OUTPUT: {"success":true,"expenses":[]}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 00:47:25] IP: 127.0.0.1 | POST /estacio-android/api/auth.php?action=update_salary | Status: 200 (130.4ms)
+📥 INPUT:  {"user_id":22,"profession":"Programador","salary":8745}
+📤 OUTPUT: {"success":true,"message":"Profiss\u00e3o e sal\u00e1rio salvos com sucesso.","profession":"Programador","salary":8745}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 00:47:53] IP: 127.0.0.1 | POST /estacio-android/api/auth.php?action=update_goal | Status: 200 (122.6ms)
+📥 INPUT:  {"user_id":22,"daily_goal":286,"daily_goal_type":"month"}
+📤 OUTPUT: {"success":true,"message":"Meta di\u00e1ria atualizada com sucesso.","daily_goal":286,"daily_goal_type":"month","daily_goal_date":null}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 00:49:38] IP: 127.0.0.1 | GET /estacio-android/api/expenses.php?action=list&user_id=22 | Status: 200 (144.7ms)
+📥 INPUT:  {"action":"list","user_id":"22"}
+📤 OUTPUT: {"success":true,"expenses":[]}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 00:49:38] IP: 127.0.0.1 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (286.4ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":true,"user":{"id":22,"name":"Landro Araujo","email":"leo10@gmail.com","daily_goal":286,"profession":"Programador","salary":8745,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-15 00:47:10"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 01:40:40] IP: 192.168.10.3 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (51.1ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":true,"user":{"id":22,"name":"Landro Araujo","email":"leo10@gmail.com","daily_goal":286,"profession":"Programador","salary":8745,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-15 00:47:10"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 01:40:40] IP: 127.0.0.1 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (51.1ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":true,"user":{"id":22,"name":"Landro Araujo","email":"leo10@gmail.com","daily_goal":286,"profession":"Programador","salary":8745,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-15 00:47:10"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 01:40:40] IP: 192.168.10.3 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (45.3ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":true,"user":{"id":22,"name":"Landro Araujo","email":"leo10@gmail.com","daily_goal":286,"profession":"Programador","salary":8745,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-15 00:47:10"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 01:40:40] IP: 192.168.10.3 | GET /estacio-android/api/expenses.php?action=list&user_id=22 | Status: 200 (10.7ms)
+📥 INPUT:  {"action":"list","user_id":"22"}
+📤 OUTPUT: {"success":true,"expenses":[]}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 01:40:40] IP: 127.0.0.1 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (54.1ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":true,"user":{"id":22,"name":"Landro Araujo","email":"leo10@gmail.com","daily_goal":286,"profession":"Programador","salary":8745,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-15 00:47:10"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 01:42:32] IP: 192.168.10.3 | GET /estacio-android/api/expenses.php?action=list&user_id=22 | Status: 200 (39.6ms)
+📥 INPUT:  {"action":"list","user_id":"22"}
+📤 OUTPUT: {"success":true,"expenses":[]}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 01:49:37] IP: 127.0.0.1 | GET  | Status: 200 (4.7ms)
+📥 INPUT:  [vazio]
+📤 OUTPUT: array(1) {
+  [0]=>
+  array(4) {
+    ["id"]=>
+    int(32)
+    ["user_id"]=>
+    int(21)
+    ["amount"]=>
+    string(5) "15.00"
+    ["created_at"]=>
+    string(19) "2026-11-14 23:48:15"
+  }
+}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 01:49:42] IP: 127.0.0.1 | GET  | Status: 200 (3.7ms)
+📥 INPUT:  [vazio]
+📤 OUTPUT: array(1) {
+  [0]=>
+  array(2) {
+    ["id"]=>
+    int(1)
+    ["user_id"]=>
+    int(22)
+  }
+}
+array(2) {
+  [0]=>
+  array(3) {
+    ["id"]=>
+    int(21)
+    ["name"]=>
+    string(4) "Lari"
+    ["email"]=>
+    string(14) "lari@gmail.com"
+  }
+  [1]=>
+  array(3) {
+    ["id"]=>
+    int(22)
+    ["name"]=>
+    string(13) "Landro Araujo"
+    ["email"]=>
+    string(15) "leo10@gmail.com"
+  }
+}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 01:51:18] IP: 127.0.0.1 | GET  | Status: 200 (21.9ms)
+📥 INPUT:  [vazio]
+📤 OUTPUT: array(3) {
+  ["now"]=>
+  string(19) "2026-11-15 01:51:18"
+  ["tz"]=>
+  string(6) "SYSTEM"
+  ["stz"]=>
+  string(6) "SYSTEM"
+}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 02:03:55] IP: 127.0.0.1 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (55.4ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":true,"user":{"id":22,"name":"Landro Araujo","email":"leo10@gmail.com","daily_goal":286,"profession":"Programador","salary":8745,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-15 00:47:10"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 02:03:55] IP: 192.168.10.3 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (55.4ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":true,"user":{"id":22,"name":"Landro Araujo","email":"leo10@gmail.com","daily_goal":286,"profession":"Programador","salary":8745,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-15 00:47:10"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 02:03:55] IP: 192.168.10.3 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (49ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":true,"user":{"id":22,"name":"Landro Araujo","email":"leo10@gmail.com","daily_goal":286,"profession":"Programador","salary":8745,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-15 00:47:10"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 02:03:55] IP: 127.0.0.1 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (36.6ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":true,"user":{"id":22,"name":"Landro Araujo","email":"leo10@gmail.com","daily_goal":286,"profession":"Programador","salary":8745,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-15 00:47:10"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 02:03:55] IP: 192.168.10.3 | GET /estacio-android/api/expenses.php?action=list&user_id=22 | Status: 200 (30.1ms)
+📥 INPUT:  {"action":"list","user_id":"22"}
+📤 OUTPUT: {"success":true,"expenses":[]}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 02:09:07] IP: 127.0.0.1 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (54.4ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":true,"user":{"id":22,"name":"Landro Araujo","email":"leo10@gmail.com","daily_goal":286,"profession":"Programador","salary":8745,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-15 00:47:10"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 02:09:07] IP: 192.168.10.3 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (54.2ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":true,"user":{"id":22,"name":"Landro Araujo","email":"leo10@gmail.com","daily_goal":286,"profession":"Programador","salary":8745,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-15 00:47:10"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 02:09:07] IP: 192.168.10.3 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (56.5ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":true,"user":{"id":22,"name":"Landro Araujo","email":"leo10@gmail.com","daily_goal":286,"profession":"Programador","salary":8745,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-15 00:47:10"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 02:09:07] IP: 127.0.0.1 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (52ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":true,"user":{"id":22,"name":"Landro Araujo","email":"leo10@gmail.com","daily_goal":286,"profession":"Programador","salary":8745,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-15 00:47:10"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 02:09:07] IP: 192.168.10.3 | GET /estacio-android/api/expenses.php?action=list&user_id=22 | Status: 200 (21.9ms)
+📥 INPUT:  {"action":"list","user_id":"22"}
+📤 OUTPUT: {"success":true,"expenses":[]}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 02:17:18] IP: 192.168.10.3 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (55ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":true,"user":{"id":22,"name":"Landro Araujo","email":"leo10@gmail.com","daily_goal":286,"profession":"Programador","salary":8745,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-15 00:47:10"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 02:17:18] IP: 127.0.0.1 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (55ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":true,"user":{"id":22,"name":"Landro Araujo","email":"leo10@gmail.com","daily_goal":286,"profession":"Programador","salary":8745,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-15 00:47:10"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 02:17:18] IP: 192.168.10.3 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (51.2ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":true,"user":{"id":22,"name":"Landro Araujo","email":"leo10@gmail.com","daily_goal":286,"profession":"Programador","salary":8745,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-15 00:47:10"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 02:17:19] IP: 192.168.10.3 | GET /estacio-android/api/expenses.php?action=list&user_id=22 | Status: 200 (12.6ms)
+📥 INPUT:  {"action":"list","user_id":"22"}
+📤 OUTPUT: {"success":true,"expenses":[]}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 02:17:19] IP: 127.0.0.1 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (55.3ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":true,"user":{"id":22,"name":"Landro Araujo","email":"leo10@gmail.com","daily_goal":286,"profession":"Programador","salary":8745,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-15 00:47:10"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 02:18:05] IP: 127.0.0.1 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (49.3ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":true,"user":{"id":22,"name":"Landro Araujo","email":"leo10@gmail.com","daily_goal":286,"profession":"Programador","salary":8745,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-15 00:47:10"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 02:18:05] IP: 192.168.10.3 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (59.8ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":true,"user":{"id":22,"name":"Landro Araujo","email":"leo10@gmail.com","daily_goal":286,"profession":"Programador","salary":8745,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-15 00:47:10"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 02:18:05] IP: 127.0.0.1 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (54.3ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":true,"user":{"id":22,"name":"Landro Araujo","email":"leo10@gmail.com","daily_goal":286,"profession":"Programador","salary":8745,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-15 00:47:10"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 02:18:05] IP: 127.0.0.1 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (44ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":true,"user":{"id":22,"name":"Landro Araujo","email":"leo10@gmail.com","daily_goal":286,"profession":"Programador","salary":8745,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-15 00:47:10"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 02:18:05] IP: 127.0.0.1 | GET /estacio-android/api/expenses.php?action=list&user_id=22 | Status: 200 (26ms)
+📥 INPUT:  {"action":"list","user_id":"22"}
+📤 OUTPUT: {"success":true,"expenses":[]}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 02:26:16] IP: 127.0.0.1 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (50.7ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":true,"user":{"id":22,"name":"Landro Araujo","email":"leo10@gmail.com","daily_goal":286,"profession":"Programador","salary":8745,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-15 00:47:10"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 02:26:16] IP: 192.168.10.3 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (55.3ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":true,"user":{"id":22,"name":"Landro Araujo","email":"leo10@gmail.com","daily_goal":286,"profession":"Programador","salary":8745,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-15 00:47:10"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 02:26:16] IP: 192.168.10.3 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (59.3ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":true,"user":{"id":22,"name":"Landro Araujo","email":"leo10@gmail.com","daily_goal":286,"profession":"Programador","salary":8745,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-15 00:47:10"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 02:26:16] IP: 192.168.10.3 | GET /estacio-android/api/expenses.php?action=list&user_id=22 | Status: 200 (40.2ms)
+📥 INPUT:  {"action":"list","user_id":"22"}
+📤 OUTPUT: {"success":true,"expenses":[]}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 02:26:16] IP: 127.0.0.1 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (36.6ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":true,"user":{"id":22,"name":"Landro Araujo","email":"leo10@gmail.com","daily_goal":286,"profession":"Programador","salary":8745,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-15 00:47:10"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 02:27:03] IP: 192.168.10.3 | POST /estacio-android/api/expenses.php?action=add | Status: 200 (41ms)
+📥 INPUT:  {"amount":429,"category_id":8,"description":"Restaurante, Aniversá...","user_id":22}
+📤 OUTPUT: {"success":true,"expense":{"id":33,"user_id":22,"amount":429,"category_id":8,"description":"Restaurante, Anivers\u00e1...","created_at":"2026-11-15 02:27:03","category":{"id":8,"name":"Outros","icon":"pricetag","color":"#64748B","is_shortcut":0}}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 02:27:20] IP: 192.168.10.3 | POST /estacio-android/api/expenses.php?action=add | Status: 200 (57ms)
+📥 INPUT:  {"amount":399,"category_id":5,"user_id":22}
+📤 OUTPUT: {"success":true,"expense":{"id":34,"user_id":22,"amount":399,"category_id":5,"description":"","created_at":"2026-11-15 02:27:20","category":{"id":5,"name":"Mercado","icon":"cart","color":"#10B981","is_shortcut":1}}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 02:27:45] IP: 192.168.10.3 | POST /estacio-android/api/expenses.php?action=add | Status: 200 (42.2ms)
+📥 INPUT:  {"amount":49,"category_id":7,"description":"Netflix","user_id":22}
+📤 OUTPUT: {"success":true,"expense":{"id":35,"user_id":22,"amount":49,"category_id":7,"description":"Netflix","created_at":"2026-11-15 02:27:45","category":{"id":7,"name":"Lazer","icon":"game-controller","color":"#8B5CF6","is_shortcut":0}}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 02:28:04] IP: 192.168.10.3 | POST /estacio-android/api/expenses.php?action=add | Status: 200 (59.8ms)
+📥 INPUT:  {"amount":19.9,"category_id":7,"description":"Crunchyroll","user_id":22}
+📤 OUTPUT: {"success":true,"expense":{"id":36,"user_id":22,"amount":19.9,"category_id":7,"description":"Crunchyroll","created_at":"2026-11-15 02:28:04","category":{"id":7,"name":"Lazer","icon":"game-controller","color":"#8B5CF6","is_shortcut":0}}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 02:34:41] IP: 192.168.10.3 | GET /estacio-android/api/expenses.php?action=list&user_id=22 | Status: 200 (17.7ms)
+📥 INPUT:  {"action":"list","user_id":"22"}
+📤 OUTPUT: {"success":true,"expenses":[{"id":36,"user_id":22,"amount":19.9,"category_id":7,"description":"Crunchyroll","created_at":"2026-11-15 02:28:04","category":{"id":7,"name":"Lazer","icon":"game-controller","color":"#8B5CF6","is_shortcut":0}},{"id":35,"user_id":22,"amount":49,"category_id":7,"description":"Netflix","created_at":"2026-11-15 02:27:45","category":{"id":7,"name":"Lazer","icon":"game-controller","color":"#8B5CF6","is_shortcut":0}},{"id":34,"user_id":22,"amount":399,"category_id":5,"description":"","created_at":"2026-11-15 02:27:20","category":{"id":5,"name":"Mercado","icon":"cart","color":"#10B981","is_shortcut":1}},{"id":33,"user_id":22,"amount":429,"category_id":8,"description":"Restaurante, Anivers\u00e1...","created_at":"2026-11-15 02:27:03","category":{"id":8,"name":"Outros","icon":"pricetag","color":"#64748B","is_shortcut":0}}]}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 02:34:41] IP: 192.168.10.3 | GET /estacio-android/api/auth.php?action=check_session | Status: 200 (41.8ms)
+📥 INPUT:  {"action":"check_session"}
+📤 OUTPUT: {"success":true,"authenticated":true,"user":{"id":22,"name":"Landro Araujo","email":"leo10@gmail.com","daily_goal":286,"profession":"Programador","salary":8745,"daily_goal_type":"month","daily_goal_date":null,"created_at":"2026-11-15 00:47:10"}}
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+✅ [2026-11-15 02:35:32] IP: 192.168.10.3 | POST /estacio-android/api/auth.php?action=delete_account | Status: 200 (70.5ms)
+📥 INPUT:  {"user_id":22}
+📤 OUTPUT: {"success":true,"message":"Conta e todos os dados associados foram exclu\u00eddos com sucesso."}
+--------------------------------------------------------------------------------
+

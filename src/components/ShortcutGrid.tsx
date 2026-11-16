@@ -31,25 +31,27 @@ export const ShortcutGrid: React.FC<ShortcutGridProps> = ({
         {shortcutList.map((category) => (
           <BouncingPressable
             key={category.id}
-            style={styles.card}
+            style={styles.cardOuter}
             scaleTo={0.93}
             onPress={() => onSelectCategory(category)}
           >
-            <View
-              style={[
-                styles.iconWrapper,
-                { backgroundColor: `${category.color}20` },
-              ]}
-            >
-              <Ionicons
-                name={category.icon as any}
-                size={22}
-                color={category.color}
-              />
+            <View style={styles.cardInner}>
+              <View
+                style={[
+                  styles.iconWrapper,
+                  { backgroundColor: `${category.color}20` },
+                ]}
+              >
+                <Ionicons
+                  name={category.icon as any}
+                  size={22}
+                  color={category.color}
+                />
+              </View>
+              <Text style={styles.categoryName} numberOfLines={1}>
+                {category.name}
+              </Text>
             </View>
-            <Text style={styles.categoryName} numberOfLines={1}>
-              {category.name}
-            </Text>
           </BouncingPressable>
         ))}
       </View>
@@ -60,7 +62,7 @@ export const ShortcutGrid: React.FC<ShortcutGridProps> = ({
 const createStyles = (colors: ColorTheme, isDark: boolean) =>
   StyleSheet.create({
     container: {
-      paddingHorizontal: 20,
+      paddingHorizontal: 14,
       marginBottom: 24,
     },
     header: {
@@ -82,15 +84,23 @@ const createStyles = (colors: ColorTheme, isDark: boolean) =>
       flexWrap: 'wrap',
       gap: 12,
     },
-    card: {
-      width: '30.5%',
+    cardOuter: {
+      width: '30.8%',
+      borderRadius: 25,
+      borderWidth: 1,
+      borderColor: colors.doubleBorderOuter,
+      backgroundColor: colors.doubleBorderGap,
+      padding: 3,
+    },
+    cardInner: {
+      width: '100%',
       backgroundColor: colors.bentoCard,
       borderRadius: 22,
       paddingVertical: 16,
       paddingHorizontal: 8,
       alignItems: 'center',
       borderWidth: 1,
-      borderColor: colors.bentoBorder,
+      borderColor: colors.doubleBorderInner,
     },
     iconWrapper: {
       width: 48,

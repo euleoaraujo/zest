@@ -167,6 +167,9 @@ try {
             break;
     }
 } catch (Exception $e) {
+    if (function_exists('logSqlError')) {
+        logSqlError("Exceção na action '$action': " . $e->getMessage());
+    }
     http_response_code(500);
     echo json_encode(["success" => false, "message" => "Erro no servidor: " . $e->getMessage()]);
 }

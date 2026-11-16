@@ -9,8 +9,12 @@ import {
   fetchMonthTotal,
   insertExpense,
   deleteExpenseById,
+  syncRemoteExpensesToLocal,
+  getLocalMonthString,
 } from '../database/db';
-import { apiAddExpense, apiDeleteExpense } from '../services/api';
+import { apiAddExpense, apiDeleteExpense, apiFetchExpenses } from '../services/api';
+import { sendExpenseNativeNotification } from '../services/notifications';
+import { useSettingsStore } from './useSettingsStore';
 
 interface ExpenseState {
   currentUserId: number | null;
@@ -32,9 +36,59 @@ interface ExpenseState {
   loadInitialData: (userId?: number) => Promise<void>;
   clearExpenses: () => void;
   refreshToday: (userId?: number) => Promise<void>;
-  refreshAllExpenses: (userId?: number) => Promise<void>;
+  refreshAllExpenses: (userId?: number, forceSync?: boolean) => Promise<void>;
   createExpense: (amount: number, categoryId: number, description?: string) => Promise<void>;
   removeExpense: (id: number) => Promise<void>;
+}
+
+let inFlightRemoteSync: Promise<void> | null = null;
+let lastSyncUserId: number | null = null;
+let lastSyncTimestamp = 0;
+const SYNC_DEDUPE_MS = 2000;
+
+function computeSafeMonthTotal(sqlMonthTotal: number, expenses: ExpenseWithCategory[]): number {
+  if (!expenses || expenses.length === 0) return sqlMonthTotal || 0;
+  const currentMonthPrefix = getLocalMonthString();
+  const fromList = expenses
+    .filter((e) => (e.created_at || '').replace('T', ' ').startsWith(currentMonthPrefix))
+    .reduce((sum, e) => sum + e.amount, 0);
+  return Math.max(sqlMonthTotal || 0, fromList);
+}
+
+async function syncFromRemoteAndReload(
+  userId: number,
+  forceSync: boolean,
+  onReloadLocal: () => Promise<void>
+): Promise<void> {
+  if (
+    !forceSync &&
+    lastSyncUserId === userId &&
+    Date.now() - lastSyncTimestamp < SYNC_DEDUPE_MS
+  ) {
+    return;
+  }
+
+  if (inFlightRemoteSync && lastSyncUserId === userId && !forceSync) {
+    return inFlightRemoteSync;
+  }
+
+  lastSyncUserId = userId;
+  inFlightRemoteSync = (async () => {
+    try {
+      const remoteRes = await apiFetchExpenses(userId, forceSync);
+      lastSyncTimestamp = Date.now();
+      if (remoteRes.success && remoteRes.expenses && remoteRes.expenses.length > 0) {
+        await syncRemoteExpensesToLocal(remoteRes.expenses);
+        await onReloadLocal();
+      }
+    } catch {
+      // Mantém dados locais do SQLite se o servidor não responder
+    } finally {
+      inFlightRemoteSync = null;
+    }
+  })();
+
+  return inFlightRemoteSync;
 }
 
 export const useExpenseStore = create<ExpenseState>((set, get) => ({
@@ -51,7 +105,8 @@ export const useExpenseStore = create<ExpenseState>((set, get) => ({
   selectedCategory: null,
 
   openQuickExpense: (category?: Category) => {
-    const fallbackCategory = category || get().categories[0] || null;
+    const outrosCat = get().categories.find((c) => c.name.toLowerCase() === 'outros');
+    const fallbackCategory = category || outrosCat || get().categories[0] || null;
     set({
       isQuickExpenseOpen: true,
       selectedCategory: fallbackCategory,
@@ -64,9 +119,9 @@ export const useExpenseStore = create<ExpenseState>((set, get) => ({
     });
   },
 
-  openAllExpenses: async () => {
-    await get().refreshAllExpenses();
+  openAllExpenses: () => {
     set({ isAllExpensesOpen: true });
+    void get().refreshAllExpenses(undefined, false);
   },
 
   closeAllExpenses: () => {
@@ -78,6 +133,9 @@ export const useExpenseStore = create<ExpenseState>((set, get) => ({
   },
 
   clearExpenses: () => {
+    lastSyncUserId = null;
+    lastSyncTimestamp = 0;
+    inFlightRemoteSync = null;
     set({
       currentUserId: null,
       todayExpenses: [],
@@ -90,7 +148,11 @@ export const useExpenseStore = create<ExpenseState>((set, get) => ({
   },
 
   loadInitialData: async (userId?: number) => {
-    set({ isLoading: true });
+    const hadLoadedUser = get().currentUserId === userId && get().categories.length > 0;
+    if (!hadLoadedUser) {
+      set({ isLoading: true });
+    }
+
     try {
       const categories = await fetchCategories();
       const targetUserId = userId !== undefined ? userId : get().currentUserId;
@@ -111,22 +173,30 @@ export const useExpenseStore = create<ExpenseState>((set, get) => ({
 
       set({ currentUserId: targetUserId });
 
-      const [todayExpenses, todayTotal, allExpenses, allTotal, monthTotal] = await Promise.all([
-        fetchTodayExpenses(targetUserId),
-        fetchTodayTotal(targetUserId),
-        fetchAllExpenses(targetUserId),
-        fetchAllTotal(targetUserId),
-        fetchMonthTotal(targetUserId),
-      ]);
-      set({
-        categories,
-        todayExpenses,
-        todayTotal,
-        monthTotal,
-        allExpenses,
-        allTotal,
-        isLoading: false,
-      });
+      const reloadAllFromSqlite = async () => {
+        const [todayExpenses, todayTotal, allExpenses, allTotal, monthTotal] = await Promise.all([
+          fetchTodayExpenses(targetUserId),
+          fetchTodayTotal(targetUserId),
+          fetchAllExpenses(targetUserId),
+          fetchAllTotal(targetUserId),
+          fetchMonthTotal(targetUserId),
+        ]);
+        set({
+          categories,
+          todayExpenses,
+          todayTotal,
+          monthTotal: computeSafeMonthTotal(monthTotal, allExpenses),
+          allExpenses,
+          allTotal,
+          isLoading: false,
+        });
+      };
+
+      // Carrega dados locais imediatamente (0ms de espera de rede)
+      await reloadAllFromSqlite();
+
+      // Sincroniza despesas remotas do MySQL em segundo plano sem travar a tela inicial
+      void syncFromRemoteAndReload(targetUserId, false, reloadAllFromSqlite);
     } catch {
       set({ isLoading: false });
     }
@@ -140,35 +210,87 @@ export const useExpenseStore = create<ExpenseState>((set, get) => ({
       fetchTodayTotal(targetUserId),
       fetchMonthTotal(targetUserId),
     ]);
-    set({ todayExpenses, todayTotal, monthTotal });
+    const safeMonth = computeSafeMonthTotal(monthTotal, get().allExpenses);
+    set({ todayExpenses, todayTotal, monthTotal: safeMonth });
   },
 
-  refreshAllExpenses: async (userId?: number) => {
+  refreshAllExpenses: async (userId?: number, forceSync: boolean = false) => {
     const targetUserId = userId || get().currentUserId || undefined;
     if (!targetUserId) return;
-    const [allExpenses, allTotal, monthTotal] = await Promise.all([
-      fetchAllExpenses(targetUserId),
-      fetchAllTotal(targetUserId),
-      fetchMonthTotal(targetUserId),
-    ]);
-    set({ allExpenses, allTotal, monthTotal });
+
+    const reloadLocal = async () => {
+      const [todayExpenses, todayTotal, allExpenses, allTotal, monthTotal] = await Promise.all([
+        fetchTodayExpenses(targetUserId),
+        fetchTodayTotal(targetUserId),
+        fetchAllExpenses(targetUserId),
+        fetchAllTotal(targetUserId),
+        fetchMonthTotal(targetUserId),
+      ]);
+      const safeMonth = computeSafeMonthTotal(monthTotal, allExpenses);
+      set({ todayExpenses, todayTotal, allExpenses, allTotal, monthTotal: safeMonth });
+    };
+
+    await reloadLocal();
+    await syncFromRemoteAndReload(targetUserId, forceSync, reloadLocal);
   },
 
   createExpense: async (amount: number, categoryId: number, description?: string) => {
     const targetUserId = get().currentUserId || undefined;
+    let savedRemotely = false;
+
+    // Trunca e abrevia a descrição com "..." se exceder 24 caracteres
+    const rawDesc = description ? description.trim() : '';
+    const finalDesc = rawDesc.length > 24
+      ? `${rawDesc.substring(0, 21).trim()}...`
+      : (rawDesc || undefined);
+
     try {
-      await apiAddExpense(amount, categoryId, description, targetUserId);
+      const remoteRes = await apiAddExpense(amount, categoryId, finalDesc, targetUserId);
+      if (remoteRes.success && remoteRes.expense) {
+        await syncRemoteExpensesToLocal([remoteRes.expense]);
+        savedRemotely = true;
+      }
     } catch {}
-    await insertExpense(amount, categoryId, description, targetUserId);
-    await Promise.all([get().refreshToday(targetUserId), get().refreshAllExpenses(targetUserId)]);
+
+    if (!savedRemotely) {
+      await insertExpense(amount, categoryId, finalDesc, targetUserId);
+    }
+
+    if (!targetUserId) return;
+
+    const [todayExpenses, todayTotal, allExpenses, allTotal, monthTotal] = await Promise.all([
+      fetchTodayExpenses(targetUserId),
+      fetchTodayTotal(targetUserId),
+      fetchAllExpenses(targetUserId),
+      fetchAllTotal(targetUserId),
+      fetchMonthTotal(targetUserId),
+    ]);
+    const safeMonth = computeSafeMonthTotal(monthTotal, allExpenses);
+    set({ todayExpenses, todayTotal, allExpenses, allTotal, monthTotal: safeMonth });
+
+    // Dispara notificação nativa do iPhone / Android com o gasto registrado
+    const category = get().categories.find((c) => c.id === categoryId);
+    const categoryName = category?.name || 'Despesa';
+    const currency = useSettingsStore.getState().currency;
+    void sendExpenseNativeNotification(amount, categoryName, currency, finalDesc);
   },
 
   removeExpense: async (id: number) => {
     const targetUserId = get().currentUserId || undefined;
-    try {
-      await apiDeleteExpense(id, targetUserId);
-    } catch {}
     await deleteExpenseById(id, targetUserId);
-    await Promise.all([get().refreshToday(targetUserId), get().refreshAllExpenses(targetUserId)]);
+
+    if (targetUserId) {
+      const [todayExpenses, todayTotal, allExpenses, allTotal, monthTotal] = await Promise.all([
+        fetchTodayExpenses(targetUserId),
+        fetchTodayTotal(targetUserId),
+        fetchAllExpenses(targetUserId),
+        fetchAllTotal(targetUserId),
+        fetchMonthTotal(targetUserId),
+      ]);
+      const safeMonth = computeSafeMonthTotal(monthTotal, allExpenses);
+      set({ todayExpenses, todayTotal, allExpenses, allTotal, monthTotal: safeMonth });
+    }
+
+    void apiDeleteExpense(id, targetUserId).catch(() => {});
   },
 }));

@@ -8,8 +8,11 @@ import {
   TextInput,
   ScrollView,
   KeyboardAvoidingView,
+  Keyboard,
   Platform,
+  Animated,
 } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { Category } from '../types';
 import { ColorTheme } from '../theme/colors';
@@ -35,19 +38,43 @@ export const QuickExpenseModal: React.FC<QuickExpenseModalProps> = ({
   onSubmit,
 }) => {
   const { colors, isDark } = useTheme();
-  const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
+  const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
+
+  useEffect(() => {
+    const showSub = Keyboard.addListener(
+      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow',
+      () => setIsKeyboardOpen(true)
+    );
+    const hideSub = Keyboard.addListener(
+      Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide',
+      () => setIsKeyboardOpen(false)
+    );
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
+
+  const styles = useMemo(
+    () => createStyles(colors, isDark, isKeyboardOpen),
+    [colors, isDark, isKeyboardOpen]
+  );
   const { currency, getCurrencySymbol } = useSettingsStore();
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(initialCategory);
   const [centsValue, setCentsValue] = useState<number>(0);
   const [description, setDescription] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [isFocused, setIsFocused] = useState<boolean>(false);
 
-  const amountInputRef = useRef<TextInput>(null);
-  const descriptionInputRef = useRef<TextInput>(null);
+  const amountInputRef = useRef<any>(null);
+  const descriptionInputRef = useRef<any>(null);
+  const categoryScrollRef = useRef<any>(null);
 
   useEffect(() => {
     if (visible) {
-      setSelectedCategory(initialCategory || categories[0] || null);
+      const outrosCat = categories.find((c) => c.name.toLowerCase() === 'outros');
+      const targetCat = initialCategory || outrosCat || categories[0] || null;
+      setSelectedCategory(targetCat);
       setCentsValue(0);
       setDescription('');
       setIsSubmitting(false);
@@ -56,6 +83,17 @@ export const QuickExpenseModal: React.FC<QuickExpenseModalProps> = ({
       const timer = setTimeout(() => {
         amountInputRef.current?.focus();
       }, 250);
+
+      // Se a categoria padrão for "Outros", rola a listinha horizontal para o final para mostrar "Outros" selecionado
+      if (!initialCategory && targetCat?.name.toLowerCase() === 'outros') {
+        const scrollTimer = setTimeout(() => {
+          categoryScrollRef.current?.scrollToEnd({ animated: true });
+        }, 300);
+        return () => {
+          clearTimeout(timer);
+          clearTimeout(scrollTimer);
+        };
+      }
 
       return () => clearTimeout(timer);
     }
@@ -68,10 +106,16 @@ export const QuickExpenseModal: React.FC<QuickExpenseModalProps> = ({
     if (digitsOnly.length > 8) return;
     const parsed = parseInt(digitsOnly, 10);
     setCentsValue(isNaN(parsed) ? 0 : parsed);
+    try {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    } catch {}
   };
 
   const handleQuickAdd = (valueInReais: number) => {
     setCentsValue((prev) => prev + valueInReais * 100);
+    try {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    } catch {}
   };
 
   const handleSave = async () => {
@@ -79,7 +123,26 @@ export const QuickExpenseModal: React.FC<QuickExpenseModalProps> = ({
 
     try {
       setIsSubmitting(true);
-      await onSubmit(currentAmount, selectedCategory.id, description);
+      try {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      } catch {}
+
+      // Trunca e abrevia a descrição com "..." se for longa (> 24 caracteres)
+      const rawDesc = description.trim();
+      const finalDesc = rawDesc.length > 24
+        ? `${rawDesc.substring(0, 21).trim()}...`
+        : rawDesc;
+
+      // Se abriu pelo botão "+" (sem atalho explícito), garante tag "Outros"
+      let targetCategoryId = selectedCategory.id;
+      if (!initialCategory && (!selectedCategory || selectedCategory.name.toLowerCase() === 'outros')) {
+        const outrosCat = categories.find((c) => c.name.toLowerCase() === 'outros');
+        if (outrosCat) {
+          targetCategoryId = outrosCat.id;
+        }
+      }
+
+      await onSubmit(currentAmount, targetCategoryId, finalDesc || undefined);
       onClose();
     } finally {
       setIsSubmitting(false);
@@ -104,9 +167,11 @@ export const QuickExpenseModal: React.FC<QuickExpenseModalProps> = ({
 
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.modalContent}
+          keyboardVerticalOffset={0}
+          style={styles.keyboardContainer}
         >
-          <View style={styles.dragHandle} />
+          <View style={styles.modalContent}>
+            <View style={styles.dragHandle} />
 
           <View style={styles.modalHeader}>
             <View style={styles.headerLeft}>
@@ -126,6 +191,7 @@ export const QuickExpenseModal: React.FC<QuickExpenseModalProps> = ({
           {/* Seleção Horizontal de Categorias */}
           <View style={styles.categoryScrollWrapper}>
             <ScrollView
+              ref={categoryScrollRef}
               horizontal
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.categoryScroll}
@@ -165,37 +231,41 @@ export const QuickExpenseModal: React.FC<QuickExpenseModalProps> = ({
           </View>
 
           {/* Card de Valor com TextInput e Teclado Numérico Nativo do iPhone */}
-          <TouchableOpacity
-            style={styles.displayCard}
-            activeOpacity={0.9}
-            onPress={() => amountInputRef.current?.focus()}
-          >
-            <Text style={styles.amountLabel}>VALOR</Text>
+          <View style={styles.displayCardOuter}>
+            <TouchableOpacity
+              style={[styles.displayCardInner, isFocused && styles.displayCardFocused]}
+              activeOpacity={0.9}
+              onPress={() => amountInputRef.current?.focus()}
+            >
+              <Text style={styles.amountLabel}>Valor</Text>
 
-            <View style={styles.amountInputRow}>
-              <TextInput
-                ref={amountInputRef}
-                style={styles.amountInput}
-                keyboardType="number-pad"
-                value={centsValue === 0 ? '' : formatCurrency(currentAmount, currency)}
-                placeholder={`${getCurrencySymbol()} 0,00`}
-                placeholderTextColor={isDark ? 'rgba(226, 241, 99, 0.4)' : colors.textMuted}
-                onChangeText={handleAmountChange}
-                maxLength={14}
-              />
+              <View style={styles.amountInputRow}>
+                <TextInput
+                  ref={amountInputRef}
+                  style={styles.amountInput}
+                  keyboardType="decimal-pad"
+                  value={centsValue === 0 ? '' : formatCurrency(currentAmount, currency)}
+                  placeholder={`${getCurrencySymbol()} 0,00`}
+                  placeholderTextColor={colors.textMuted}
+                  onChangeText={handleAmountChange}
+                  onFocus={() => setIsFocused(true)}
+                  onBlur={() => setIsFocused(false)}
+                  maxLength={14}
+                />
 
-              {centsValue > 0 && (
-                <BouncingPressable
-                  style={styles.clearAmountButton}
-                  scaleTo={0.88}
-                  onPress={() => setCentsValue(0)}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                >
-                  <Ionicons name="close-circle" size={22} color={colors.textMuted} />
-                </BouncingPressable>
-              )}
-            </View>
-          </TouchableOpacity>
+                {centsValue > 0 && (
+                  <BouncingPressable
+                    style={styles.clearAmountButton}
+                    scaleTo={0.88}
+                    onPress={() => setCentsValue(0)}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  >
+                    <Ionicons name="close-circle" size={22} color={colors.textMuted} />
+                  </BouncingPressable>
+                )}
+              </View>
+            </TouchableOpacity>
+          </View>
 
           {/* Atalhos de Valores Rápidos (+2, +5, +10, etc.) */}
           <View style={styles.presetsRow}>
@@ -211,50 +281,58 @@ export const QuickExpenseModal: React.FC<QuickExpenseModalProps> = ({
             ))}
           </View>
 
-          {/* Campo de Descrição com Teclado Normal Alfanumérico */}
-          <TouchableOpacity
-            style={styles.descriptionRow}
-            activeOpacity={0.9}
-            onPress={() => descriptionInputRef.current?.focus()}
-          >
-            <Ionicons name="create-outline" size={18} color={colors.textMuted} />
-            <TextInput
-              ref={descriptionInputRef}
-              style={styles.descriptionInput}
-              placeholder="Descrição opcional (ex.: Farmácia, Café)"
-              placeholderTextColor={colors.textMuted}
-              value={description}
-              onChangeText={setDescription}
-              maxLength={40}
-              keyboardType="default"
-              returnKeyType="done"
-            />
-          </TouchableOpacity>
+          {/* Campo de Descrição com Teclado Normal Alfanumérico e Corretor Ativo */}
+          <View style={styles.descriptionRowOuter}>
+            <TouchableOpacity
+              style={styles.descriptionRowInner}
+              activeOpacity={0.9}
+              onPress={() => descriptionInputRef.current?.focus()}
+            >
+              <Ionicons name="create-outline" size={18} color={colors.textMuted} />
+              <TextInput
+                ref={descriptionInputRef}
+                style={styles.descriptionInput}
+                placeholder="Descrição opcional (ex.: Farmácia, Café)"
+                placeholderTextColor={colors.textMuted}
+                value={description}
+                onChangeText={setDescription}
+                maxLength={40}
+                keyboardType="default"
+                returnKeyType="done"
+                autoCorrect={true}
+                spellCheck={true}
+                autoCapitalize="sentences"
+              />
+            </TouchableOpacity>
+          </View>
 
           {/* Botão de Concluir Registro */}
           <BouncingPressable
             style={[
-              styles.submitButton,
+              styles.submitButtonOuter,
               currentAmount <= 0 && styles.submitButtonDisabled,
             ]}
             scaleTo={0.96}
             onPress={handleSave}
             disabled={currentAmount <= 0 || isSubmitting}
           >
-            <Ionicons name="checkmark-circle" size={20} color={colors.buttonText} />
-            <Text style={styles.submitButtonText}>
-              {currentAmount > 0
-                ? `Registrar ${formatCurrency(currentAmount, currency)}`
-                : 'Informe o valor'}
-            </Text>
+            <View style={styles.submitButtonInner}>
+              <Ionicons name="checkmark-circle" size={20} color={colors.buttonText} />
+              <Text style={styles.submitButtonText}>
+                {currentAmount > 0
+                  ? `Registrar ${formatCurrency(currentAmount, currency)}`
+                  : 'Informe o valor'}
+              </Text>
+            </View>
           </BouncingPressable>
+          </View>
         </KeyboardAvoidingView>
       </View>
     </Modal>
   );
 };
 
-const createStyles = (colors: ColorTheme, isDark: boolean) =>
+const createStyles = (colors: ColorTheme, isDark: boolean, isKeyboardOpen: boolean = false) =>
   StyleSheet.create({
     overlay: {
       flex: 1,
@@ -264,13 +342,16 @@ const createStyles = (colors: ColorTheme, isDark: boolean) =>
     backdrop: {
       flex: 1,
     },
+    keyboardContainer: {
+      justifyContent: 'flex-end',
+    },
     modalContent: {
       backgroundColor: colors.surface,
       borderTopLeftRadius: 32,
       borderTopRightRadius: 32,
       paddingTop: 12,
-      paddingHorizontal: 20,
-      paddingBottom: Platform.OS === 'ios' ? 24 : 20,
+      paddingHorizontal: 16,
+      paddingBottom: isKeyboardOpen ? 12 : (Platform.OS === 'ios' ? 24 : 20),
       borderWidth: 1,
       borderColor: colors.border,
     },
@@ -334,15 +415,29 @@ const createStyles = (colors: ColorTheme, isDark: boolean) =>
       fontFamily: typography.medium,
       color: colors.textSecondary,
     },
-    displayCard: {
-      backgroundColor: colors.surfaceHighlight,
-      borderRadius: 18,
+    displayCardOuter: {
+      borderRadius: 19,
+      borderWidth: 1,
+      borderColor: colors.doubleBorderOuter,
+      backgroundColor: colors.doubleBorderGap,
+      padding: 3,
+      marginBottom: 10,
+    },
+    displayCardInner: {
+      backgroundColor: isDark ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.03)',
+      borderRadius: 16,
       paddingVertical: 12,
       paddingHorizontal: 16,
       alignItems: 'center',
       borderWidth: 1,
-      borderColor: colors.border,
-      marginBottom: 10,
+      borderColor: colors.doubleBorderInner,
+    },
+    displayCardFocused: {
+      borderColor: isDark ? 'rgba(255, 255, 255, 0.45)' : 'rgba(0, 0, 0, 0.4)',
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: isDark ? 0.3 : 0.08,
+      shadowRadius: 6,
     },
     amountLabel: {
       fontSize: 11,
@@ -361,7 +456,7 @@ const createStyles = (colors: ColorTheme, isDark: boolean) =>
     amountInput: {
       fontSize: 34,
       fontFamily: typography.bold,
-      color: isDark ? colors.primary : colors.textPrimary,
+      color: colors.textPrimary,
       letterSpacing: -0.5,
       textAlign: 'center',
       paddingVertical: 4,
@@ -391,17 +486,24 @@ const createStyles = (colors: ColorTheme, isDark: boolean) =>
       fontFamily: typography.bold,
       color: colors.textPrimary,
     },
-    descriptionRow: {
+    descriptionRowOuter: {
+      borderRadius: 19,
+      borderWidth: 1,
+      borderColor: colors.doubleBorderOuter,
+      backgroundColor: colors.doubleBorderGap,
+      padding: 3,
+      marginBottom: 12,
+    },
+    descriptionRowInner: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
-      backgroundColor: colors.surfaceHighlight,
+      backgroundColor: isDark ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.03)',
       paddingHorizontal: 14,
       paddingVertical: 11,
-      borderRadius: 14,
+      borderRadius: 16,
       borderWidth: 1,
-      borderColor: colors.border,
-      marginBottom: 12,
+      borderColor: colors.doubleBorderInner,
     },
     descriptionInput: {
       flex: 1,
@@ -410,27 +512,35 @@ const createStyles = (colors: ColorTheme, isDark: boolean) =>
       color: colors.textPrimary,
       padding: 0,
     },
-    submitButton: {
-      backgroundColor: colors.buttonBg,
-      height: 52,
-      borderRadius: 16,
+    submitButtonOuter: {
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: colors.doubleBorderOuter,
+      backgroundColor: colors.doubleBorderGap,
+      padding: 3,
+    },
+    submitButtonInner: {
+      backgroundColor: '#1A66CC',
+      borderWidth: 1,
+      borderColor: '#267BE0',
+      height: 48,
+      borderRadius: 17,
       flexDirection: 'row',
       justifyContent: 'center',
       alignItems: 'center',
       gap: 8,
-      shadowColor: '#000000',
+      shadowColor: '#1A66CC',
       shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: isDark ? 0.25 : 0.15,
+      shadowOpacity: 0.35,
       shadowRadius: 8,
       elevation: 4,
     },
     submitButtonDisabled: {
-      backgroundColor: colors.surfaceHighlight,
       opacity: 0.5,
     },
     submitButtonText: {
       fontSize: 16,
       fontFamily: typography.bold,
-      color: colors.buttonText,
+      color: '#FFFFFF',
     },
   });
